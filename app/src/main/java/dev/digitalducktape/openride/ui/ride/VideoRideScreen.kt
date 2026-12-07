@@ -58,7 +58,7 @@ import kotlinx.coroutines.launch
 /**
  * The in-app class player (v2 spec, superseding the T10 YouTube-app handoff): a full-bleed
  * WebView streaming the class through YouTube's own embedded player, with live ride metrics
- * overlaid — timer and ride controls along the top scrim, [RideMetricsBar] along the bottom.
+ * overlaid — timer and ride controls along the top scrim, [VideoMetricsOverlay] along the bottom.
  *
  * The overlay is dismissible (tap the video) so YouTube's native player controls are always
  * reachable and never permanently covered — part of the app's deliberate YouTube ToS stance.
@@ -93,6 +93,8 @@ fun VideoRideScreen(
     val uiState by viewModel.uiState.collectAsState(initial = InRideUiState())
     val scope = rememberCoroutineScope()
     var overlayVisible by remember { mutableStateOf(true) }
+    // The metrics panel is full by default; the rider can tuck it down to a watts-only strip.
+    var metricsExpanded by rememberSaveable { mutableStateOf(true) }
     var showEndConfirmation by remember { mutableStateOf(false) }
     // A class started over the rider's own music starts muted: they chose the music first
     // (rider, 2026-11-12). Asked once, as the screen opens, before the class makes any sound.
@@ -166,9 +168,10 @@ fun VideoRideScreen(
                 modifier = Modifier.align(Alignment.TopCenter),
             )
 
-            RideMetricsBar(
+            VideoMetricsOverlay(
                 uiState = uiState,
-                translucent = true,
+                expanded = metricsExpanded,
+                onToggle = { metricsExpanded = !metricsExpanded },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         } else {

@@ -6,7 +6,7 @@ import dev.digitalducktape.openride.ui.navigation.MainTabs
 
 /**
  * The tabs of the main section, in rail order. [emoji] replaces [icon] where a glyph says it
- * better (the Games tab's controller, as before the refresh).
+ * better; no tab uses one now that the Games tab is gone from this build.
  */
 enum class TopLevelDestination(
     val route: String,
@@ -16,7 +16,6 @@ enum class TopLevelDestination(
 ) {
     Home(MainTabs.Home, "Home", OrIcons.Home),
     Classes(MainTabs.Classes, "Classes", OrIcons.Classes),
-    Games(MainTabs.Games, "Games", OrIcons.Games, emoji = "🎮"),
     History(MainTabs.History, "History", OrIcons.History),
     Profile(MainTabs.Profile, "Settings", OrIcons.Settings),
     ;

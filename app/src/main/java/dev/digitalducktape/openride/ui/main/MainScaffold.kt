@@ -1,5 +1,6 @@
 package dev.digitalducktape.openride.ui.main
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,12 +50,13 @@ import dev.digitalducktape.openride.ui.designsystem.component.OrNavBar
 import dev.digitalducktape.openride.ui.designsystem.component.OrNavBarItem
 import dev.digitalducktape.openride.ui.designsystem.component.OrTopBar
 import dev.digitalducktape.openride.ui.classes.ClassesViewModel
-import dev.digitalducktape.openride.ui.games.GamesLauncherScreen
-import dev.digitalducktape.openride.ui.games.launchGames
+import dev.digitalducktape.openride.ui.classes.CategoryFilter
 import dev.digitalducktape.openride.ui.history.HistoryRoute
 import dev.digitalducktape.openride.ui.history.HistoryViewModel
 import dev.digitalducktape.openride.ui.home.HomeRoute
+import dev.digitalducktape.openride.ui.home.HomeSection
 import dev.digitalducktape.openride.ui.home.HomeViewModel
+import dev.digitalducktape.openride.ui.home.PlexLauncher
 import dev.digitalducktape.openride.ui.navigation.Destinations
 import dev.digitalducktape.openride.ui.navigation.MainTabs
 import dev.digitalducktape.openride.ui.profile.ProfileTabScreen
@@ -63,7 +65,7 @@ import dev.digitalducktape.openride.ui.profile.ProfileTabViewModel
 /**
  * The tabbed section of the app (docs/MAIN_UI_REFRESH.md §3, "Shell"): the shared [OrTopBar]
  * (the tab's title, the screen's own actions, the rider), a nested `NavHost` for the tabs, and
- * the [OrNavBar] along the bottom (Home / Classes / Games / History / Profile, see
+ * the [OrNavBar] along the bottom (Home / Classes / History / Profile, see
  * [TopLevelDestination]), as on the stock bike software. Starting a ride or switching riders navigates the
  * *outer* nav controller (passed in), which lives one level up in
  * [dev.digitalducktape.openride.ui.navigation.OpenRideNavHost] — those flows intentionally
@@ -225,7 +227,38 @@ fun MainScaffold(
                 HomeRoute(
                     viewModel = homeViewModel,
                     onQuickStart = { outerNavController.navigate(Destinations.InRide) },
-                    onOpenGames = { launchGames(context) },
+                    onOpenSection = { section ->
+                        when (section) {
+                            // Classes is where the channels and playlists live; the tile picks
+                            // the chip it opens on (YouTube = everything).
+                            HomeSection.YouTube -> {
+                                classesViewModel.setCategory(CategoryFilter.All)
+                                navigateToTab(MainTabs.Classes)
+                            }
+                            HomeSection.Scenic -> {
+                                classesViewModel.setCategory(CategoryFilter.Scenic)
+                                navigateToTab(MainTabs.Classes)
+                            }
+                            HomeSection.Spin -> {
+                                classesViewModel.setCategory(CategoryFilter.Workout)
+                                navigateToTab(MainTabs.Classes)
+                            }
+                            // Start a ride, then open Plex: the ride keeps recording while Plex
+                            // is in front (the floating-metrics service, #100).
+                            HomeSection.Plex -> when {
+                                !PlexLauncher.isInstalled(context) -> Toast.makeText(
+                                    context,
+                                    "Plex isn't installed on this bike. Install it with OpenPelo.",
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                                homeViewModel.startQuickRide() -> {
+                                    outerNavController.navigate(Destinations.InRide)
+                                    PlexLauncher.launch(context)
+                                }
+                                else -> Unit
+                            }
+                        }
+                    },
                 )
             }
             composable(MainTabs.Classes) {
@@ -238,11 +271,6 @@ fun MainScaffold(
                         outerNavController.navigate(Destinations.creator(sourceId))
                     },
                 )
-            }
-            composable(MainTabs.Games) {
-                // A launcher: the Games hub inside Godot holds the picker, circuits and settings.
-                val saving by appContainer.gameVisitManager.saving.collectAsState()
-                GamesLauncherScreen(saving = saving, onEnter = { launchGames(context) })
             }
             composable(MainTabs.History) {
                 HistoryRoute(

@@ -87,8 +87,11 @@ class UpdateRepository(
         const val UPDATES_DIR = "updates"
         const val APK_MIME_TYPE = "application/vnd.android.package-archive"
 
-        /** The public repo's latest-release endpoint. Unauthenticated — the repo must stay public. */
+        /**
+         * This fork's latest-release endpoint, not the upstream repo's, so a custom build is never
+         * offered upstream's APK. Unauthenticated: the repo must stay public.
+         */
         const val LATEST_RELEASE_URL =
-            "https://api.github.com/repos/digitalducktape/openride/releases/latest"
+            "https://api.github.com/repos/mpow540/OpenRide-custom/releases/latest"
     }
 }

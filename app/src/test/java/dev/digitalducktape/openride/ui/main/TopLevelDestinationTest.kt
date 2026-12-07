@@ -9,13 +9,13 @@ import org.junit.Test
 class TopLevelDestinationTest {
 
     @Test
-    fun `the five tabs keep their order and routes`() {
+    fun `the four tabs keep their order and routes`() {
         assertEquals(
-            listOf(MainTabs.Home, MainTabs.Classes, MainTabs.Games, MainTabs.History, MainTabs.Profile),
+            listOf(MainTabs.Home, MainTabs.Classes, MainTabs.History, MainTabs.Profile),
             TopLevelDestination.entries.map { it.route },
         )
         assertEquals(
-            listOf("Home", "Classes", "Games", "History", "Settings"),
+            listOf("Home", "Classes", "History", "Settings"),
             TopLevelDestination.entries.map { it.label },
         )
     }
@@ -32,9 +32,8 @@ class TopLevelDestinationTest {
     }
 
     @Test
-    fun `only the Games tab uses an emoji, the controller it had before`() {
-        assertEquals(listOf(TopLevelDestination.Games), TopLevelDestination.entries.filter { it.emoji != null })
-        assertEquals("🎮", TopLevelDestination.Games.emoji)
+    fun `no tab uses an emoji now that the Games tab is gone`() {
+        assertEquals(emptyList<TopLevelDestination>(), TopLevelDestination.entries.filter { it.emoji != null })
     }
 
     @Test
