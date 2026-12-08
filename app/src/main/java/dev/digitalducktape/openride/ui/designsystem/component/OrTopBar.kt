@@ -29,7 +29,7 @@ fun OrTopBar(
     title: String,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
-    trailing: @Composable () -> Unit = {},
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -45,8 +45,11 @@ fun OrTopBar(
             verticalAlignment = Alignment.CenterVertically,
             content = actions,
         )
-        Spacer(Modifier.width(OrSpacing.lg))
-        trailing()
+        // Only with something trailing, so the last action sits on the screen gutter otherwise.
+        if (trailing != null) {
+            Spacer(Modifier.width(OrSpacing.lg))
+            trailing()
+        }
     }
 }
 

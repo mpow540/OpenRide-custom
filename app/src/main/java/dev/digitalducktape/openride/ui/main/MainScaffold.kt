@@ -330,6 +330,7 @@ fun MainScaffold(
                     emoji = destination.emoji,
                     selected = currentRoute == destination.route,
                     onClick = { navigateToTab(destination.route) },
+                    divider = destination != TopLevelDestination.entries.first(),
                 )
             }
         }

@@ -51,6 +51,7 @@ private const val PanelWidthFraction = 0.69f
 private const val SlimWidthFraction = 0.78f
 private val SlimHeight = 104.dp
 private val SlimIcon = 16.dp
+private val SlimItemHeight = 70.dp
 
 /**
  * The metrics over a video ride: a wide, see-through panel centred near the bottom, and a
@@ -302,12 +303,15 @@ private fun SlimBar(
         SlimDivider()
         SlimItem(label = "Output", color = OutputColor, icon = { BoltIcon(OutputColor, Modifier.size(SlimIcon)) },
             value = if (live) "$watts" else dash, unit = "W", big = true)
-        Column {
+        Column(modifier = Modifier.height(SlimItemHeight), verticalArrangement = Arrangement.Bottom) {
             Text(text = "Avg ${uiState.aggregates.avgPower}", style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1)
             Text(text = "Best ${uiState.aggregates.maxPower}", style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1)
         }
         if (ftp != null) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OrSpacing.xs)) {
+            Column(
+                modifier = Modifier.weight(1f).height(SlimItemHeight),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
                 Row {
                     Text(
                         text = "ZONE " + (uiState.currentZone?.number?.toString() ?: dash),
@@ -323,7 +327,12 @@ private fun SlimBar(
                         maxLines = 1,
                     )
                 }
-                ZoneBar(watts = if (live) watts else 0, ftp = ftp, showThresholds = false)
+                ZoneBar(
+                    watts = if (live) watts else 0,
+                    ftp = ftp,
+                    showThresholds = false,
+                    modifier = Modifier.padding(bottom = OrSpacing.sm),
+                )
             }
         } else {
             Spacer(Modifier.weight(1f))
@@ -355,7 +364,9 @@ private fun SlimItem(
     unit: String,
     big: Boolean = false,
 ) {
-    Column {
+    // Every item is the same height with its label at the top and its number at the bottom, so
+    // labels share one line and numbers one baseline whatever their size.
+    Column(modifier = Modifier.height(SlimItemHeight), verticalArrangement = Arrangement.SpaceBetween) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OrSpacing.xs)) {
             icon()
             Text(text = label.uppercase(), style = OrType.Eyebrow, color = color, maxLines = 1)

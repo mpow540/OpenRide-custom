@@ -82,7 +82,7 @@ fun VideoOverlaySettingsScreen(
         ) {
             Column(modifier = Modifier.width(480.dp), verticalArrangement = Arrangement.spacedBy(OrSpacing.lg)) {
                 OrSettingsGroup(title = riderName?.let { "Show on the overlay · $it" } ?: "Show on the overlay") {
-                    OrSettingsRow(title = "Distance", value = "${units.distanceUnit} ridden so far") {
+                    OrSettingsRow(title = "Distance", value = if (units == UnitSystem.Metric) "Kilometres ridden so far" else "Miles ridden so far") {
                         OrSwitch(
                             checked = settings.showDistance,
                             onCheckedChange = { onChange(settings.copy(showDistance = it)) },
@@ -135,13 +135,17 @@ fun VideoOverlaySettingsScreen(
                     modifier = Modifier.padding(horizontal = OrSpacing.md),
                 )
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OrSpacing.sm)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm)) {
-                    OrEyebrow(text = "Live preview", modifier = Modifier.weight(1f))
+            Column(modifier = Modifier.weight(1f)) {
+                // Same eyebrow as the settings groups, so the preview's top lines up with theirs.
+                OrEyebrow(text = "Live preview", modifier = Modifier.padding(start = OrSpacing.md, bottom = OrSpacing.sm))
+                OverlayPreview(settings = shown, units = units, expanded = previewExpanded, onToggle = { previewExpanded = !previewExpanded })
+                Row(
+                    modifier = Modifier.padding(top = OrSpacing.md),
+                    horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm),
+                ) {
                     OrChip(text = "Full panel", selected = previewExpanded, onClick = { previewExpanded = true })
                     OrChip(text = "Slim bar", selected = !previewExpanded, onClick = { previewExpanded = false })
                 }
-                OverlayPreview(settings = shown, units = units, expanded = previewExpanded, onToggle = { previewExpanded = !previewExpanded })
             }
         }
     }

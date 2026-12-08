@@ -89,7 +89,7 @@ class ScreenRenderTest {
                 OrTopBar(title = title)
                 Box(Modifier.weight(1f).fillMaxWidth()) { content() }
                 OrNavBar {
-                    OrNavBarItem("Home", OrIcons.Home, selected = title == "Home", onClick = {})
+                    OrNavBarItem("Home", OrIcons.Home, selected = title == "Home", onClick = {}, divider = false)
                     OrNavBarItem("Classes", OrIcons.Classes, selected = false, onClick = {})
                     OrNavBarItem("History", OrIcons.History, selected = false, onClick = {})
                     OrNavBarItem("Settings", OrIcons.Settings, selected = false, onClick = {})

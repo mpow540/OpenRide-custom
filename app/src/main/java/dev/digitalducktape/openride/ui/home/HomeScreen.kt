@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
@@ -66,7 +67,7 @@ private fun HomeSection.icon(): ImageVector = when (this) {
     HomeSection.YouTube -> Icons.Filled.Search
     HomeSection.Scenic -> Icons.Filled.Place
     HomeSection.Spin -> OrIcons.Classes
-    HomeSection.Plex -> OrIcons.Play
+    HomeSection.Plex -> Icons.Filled.List
 }
 
 /**

@@ -65,6 +65,8 @@ fun RowScope.OrNavBarItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     emoji: String? = null,
+    /** The hairline before this item; off for the first, which sits on the screen edge. */
+    divider: Boolean = true,
 ) {
     val tint = if (selected) OrColors.OnBackground else OrColors.OnSurfaceMuted
     Box(
@@ -74,7 +76,7 @@ fun RowScope.OrNavBarItem(
             .selectable(selected = selected, onClick = onClick, role = Role.Tab),
     ) {
         // The hairline on each item's leading edge separates it from the one before.
-        Box(
+        if (divider) Box(
             Modifier
                 .align(Alignment.CenterStart)
                 .width(1.dp)
