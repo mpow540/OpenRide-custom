@@ -21,6 +21,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,10 +68,12 @@ import kotlinx.coroutines.launch
  * WebView streaming the class through YouTube's own embedded player, with live ride metrics
  * overlaid — timer and ride controls along the top scrim, [VideoMetricsOverlay] along the bottom.
  *
- * The overlay is dismissible (tap the video) so YouTube's native player controls are always
- * reachable and never permanently covered — part of the app's deliberate YouTube ToS stance.
- * The "Ride controls" pill brings it back, and nothing else does: it stays away until the rider
- * asks for it (rider, 2026-11-12).
+ * Fork change (rider, 2026-12-08): the top ride controls fade out five seconds after they're
+ * shown or used and come back on a tap anywhere on the video; the elapsed time stays up on its
+ * own, with no band. The metrics overlay stays up throughout. Every tap on the video goes to the
+ * ride controls, so YouTube's own player controls (skip ad, seek) are no longer reachable: the
+ * upstream app kept them reachable as part of its YouTube terms-of-service stance, and the
+ * rider chose this knowingly.
  *
  * Ride state comes from the same [InRideViewModel] as the plain in-ride screen, and the
  * video tracks it: pausing the ride (Pause button or freewheel auto-pause) pauses the video
@@ -97,7 +105,11 @@ fun VideoRideScreen(
     ForceDarkPalette()
     val uiState by viewModel.uiState.collectAsState(initial = InRideUiState())
     val scope = rememberCoroutineScope()
-    var overlayVisible by remember { mutableStateOf(true) }
+    // The top ride controls fade out a few seconds after they're shown and come back on a tap
+    // anywhere on the video; the elapsed time stays up on its own. They stay while the ride is
+    // paused or the end-ride question is open.
+    var controlsVisible by remember { mutableStateOf(true) }
+    var controlsShownAt by remember { mutableStateOf(0L) }
     // The metrics panel is full by default; the rider can tuck it down to a watts-only strip.
     var metricsExpanded by rememberSaveable { mutableStateOf(true) }
     var showEndConfirmation by remember { mutableStateOf(false) }
@@ -151,42 +163,52 @@ fun VideoRideScreen(
             modifier = Modifier.fillMaxSize(),
         )
 
-        if (overlayVisible) {
-            // Full-screen tap catcher: any tap on the video area tucks the overlay away so
-            // YouTube's own controls become reachable. Sits *under* the overlay rows so the
-            // ride controls and metrics stay tappable themselves.
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { overlayVisible = false },
-            )
+        // Every tap on the video toggles the ride controls. This sits under the overlay rows so
+        // their own buttons stay tappable; YouTube's own controls are out of reach (rider's call).
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClickLabel = if (controlsVisible) "Hide ride controls" else "Show ride controls",
+                ) {
+                    controlsVisible = !controlsVisible
+                    controlsShownAt = System.currentTimeMillis()
+                },
+        )
 
-            TopScrimRow(
-                uiState = uiState,
-                classMuted = classMuted,
-                onToggleMute = { classMuted = !classMuted },
-                onPauseResume = { if (uiState.isPaused) viewModel.resume() else viewModel.pause() },
-                onEndRide = { showEndConfirmation = true },
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
+        TopScrimRow(
+            uiState = uiState,
+            classMuted = classMuted,
+            controlsVisible = controlsVisible,
+            onToggleMute = {
+                classMuted = !classMuted
+                controlsShownAt = System.currentTimeMillis()
+            },
+            onPauseResume = {
+                if (uiState.isPaused) viewModel.resume() else viewModel.pause()
+                controlsShownAt = System.currentTimeMillis()
+            },
+            onEndRide = { showEndConfirmation = true },
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
 
-            VideoMetricsOverlay(
-                uiState = uiState,
-                expanded = metricsExpanded,
-                onToggle = { metricsExpanded = !metricsExpanded },
-                modifier = Modifier.align(Alignment.BottomCenter),
-                settings = overlaySettings,
-            )
-        } else {
-            RideControlsPill(
-                onClick = { overlayVisible = true },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(OrSpacing.md),
-            )
+        VideoMetricsOverlay(
+            uiState = uiState,
+            expanded = metricsExpanded,
+            onToggle = { metricsExpanded = !metricsExpanded },
+            modifier = Modifier.align(Alignment.BottomCenter),
+            settings = overlaySettings,
+        )
+    }
+
+    // Hide the controls CONTROLS_HIDE_MS after they were last shown or used, unless the ride is
+    // paused (Resume must stay in reach) or the end-ride question is up.
+    LaunchedEffect(controlsVisible, controlsShownAt, uiState.isPaused, showEndConfirmation) {
+        if (controlsVisible && !uiState.isPaused && !showEndConfirmation) {
+            delay(CONTROLS_HIDE_MS)
+            controlsVisible = false
         }
     }
 
@@ -329,6 +351,7 @@ private class VideoEndBridge(
 private fun TopScrimRow(
     uiState: InRideUiState,
     classMuted: Boolean,
+    controlsVisible: Boolean,
     onToggleMute: () -> Unit,
     onPauseResume: () -> Unit,
     onEndRide: () -> Unit,
@@ -338,13 +361,21 @@ private fun TopScrimRow(
         // Goal progress runs across the very top edge, the way the class player runs the
         // class timeline there.
         uiState.goalProgress?.let { GoalHairline(it) }
-        TopStripContent(
-            uiState = uiState,
-            classMuted = classMuted,
-            onToggleMute = onToggleMute,
-            onPauseResume = onPauseResume,
-            onEndRide = onEndRide,
-        )
+        Box {
+            // With the controls away, only the time (and any status) stays, with no dark band.
+            AnimatedVisibility(visible = !controlsVisible, enter = fadeIn(), exit = fadeOut()) {
+                ElapsedOnly(uiState = uiState, modifier = Modifier.padding(horizontal = OrSpacing.lg, vertical = OrSpacing.md))
+            }
+            AnimatedVisibility(visible = controlsVisible, enter = fadeIn(), exit = fadeOut()) {
+                TopStripContent(
+                    uiState = uiState,
+                    classMuted = classMuted,
+                    onToggleMute = onToggleMute,
+                    onPauseResume = onPauseResume,
+                    onEndRide = onEndRide,
+                )
+            }
+        }
     }
 }
 
@@ -419,12 +450,40 @@ private fun TopStripContent(
 private val VideoScrimTop = Color(0xCC000000)
 private const val VideoScrimHoldEnd = 0.8f
 
-/** Brings the overlay back once it's been tucked away. Raised fill: it sits on video. */
+/** How long the top ride controls stay up after being shown or used. */
+private const val CONTROLS_HIDE_MS = 5_000L
+
+/** Soft shadow under text laid straight on video, so it reads over bright sky. */
+private val OnVideoShadow = Shadow(color = Color.Black.copy(alpha = 0.8f), offset = Offset(0f, 1f), blurRadius = 8f)
+
+/**
+ * The elapsed time, and any status line, on their own with no band behind them: what stays at
+ * the top once the ride controls fade. The controls' strip draws over it when they're shown.
+ */
 @Composable
-private fun RideControlsPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    OrSecondaryButton(
-        text = "Ride controls",
-        onClick = onClick,
-        modifier = modifier.background(OrColors.SurfaceRaised, OrShapes.Small),
-    )
+private fun ElapsedOnly(uiState: InRideUiState, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OrSpacing.lg)) {
+        Column {
+            Text(
+                text = TimeFormat.elapsed(uiState.elapsedSec),
+                style = OrType.MetricTimerCompact.copy(shadow = OnVideoShadow),
+                color = OrColors.OnBackground,
+            )
+            Text(text = "ELAPSED", style = OrType.Eyebrow.copy(shadow = OnVideoShadow), color = OrColors.OnBackground)
+        }
+        val status = when {
+            !uiState.sensorsAvailable -> "Sensors not detected"
+            uiState.autoPaused -> "Auto-paused. Pedal to resume"
+            uiState.isPaused -> "Ride paused"
+            else -> null
+        }
+        if (status != null) {
+            Text(
+                text = status,
+                style = OrType.Subtitle.copy(shadow = OnVideoShadow),
+                color = if (uiState.sensorsAvailable) OrColors.OnBackground else OrColors.Warning,
+                maxLines = 1,
+            )
+        }
+    }
 }
