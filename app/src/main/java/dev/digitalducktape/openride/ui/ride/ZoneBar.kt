@@ -1,7 +1,8 @@
 package dev.digitalducktape.openride.ui.ride
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -73,7 +74,11 @@ private val TickStyle = TextStyle(fontSize = 14.sp, lineHeight = 18.sp, fontWeig
 fun ZoneBar(watts: Int, ftp: Int, modifier: Modifier = Modifier, showThresholds: Boolean = true) {
     val progress by animateFloatAsState(
         targetValue = ZoneBarMath.progress(watts, ftp),
-        animationSpec = tween(durationMillis = 350),
+        // Power arrives about once a second and swings a lot pedal stroke to pedal stroke. A slow,
+        // critically damped spring glides toward each new reading and changes course mid-glide
+        // when the next arrives, so the fill moves continuously instead of in jumps (rider,
+        // 2026-12-08: the 350 ms tween looked jumpy).
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessVeryLow),
         label = "zoneBarProgress",
     )
     Column(modifier = modifier) {
