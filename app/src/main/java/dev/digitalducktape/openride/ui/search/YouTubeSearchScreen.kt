@@ -389,7 +389,24 @@ private fun ResultCard(result: SearchResult, selected: Boolean, onClick: () -> U
 @Composable
 private fun Thumbnail(result: SearchResult, modifier: Modifier = Modifier) {
     Box(modifier = modifier.aspectRatio(16f / 9f).clip(OrShapes.Small).background(OrColors.SurfaceRaised)) {
-        when (result) {
+        val picture = when (result) {
+            is SearchResult.VideoResult -> result.thumbnailUrl
+            is SearchResult.ChannelResult -> result.thumbnailUrl
+            is SearchResult.PlaylistResult -> result.thumbnailUrl
+        }
+        if (picture.isBlank() && result !is SearchResult.VideoResult) {
+            // Added channels and playlists keep no picture: a disc with the first letter instead.
+            Box(
+                modifier = Modifier.align(Alignment.Center).fillMaxHeight(0.6f).aspectRatio(1f).clip(CircleShape).background(OrColors.Accent),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = title(result).trim().take(1).uppercase(),
+                    style = OrType.ScreenTitle,
+                    color = OrColors.OnAccent,
+                )
+            }
+        } else when (result) {
             is SearchResult.ChannelResult -> AsyncImage(
                 model = result.thumbnailUrl,
                 contentDescription = result.name,
