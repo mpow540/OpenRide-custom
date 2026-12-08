@@ -87,15 +87,15 @@ val LightPalette = OrPalette(
  * hold [ForceDarkPalette] while they are shown.
  */
 object OrTheme {
-    private var riderPalette by mutableStateOf(DarkPalette)
+    private var riderChoice by mutableStateOf(DarkPalette)
     private var forceDarkHolders by mutableIntStateOf(0)
 
     val palette: OrPalette
-        get() = if (forceDarkHolders > 0) DarkPalette else riderPalette
+        get() = if (forceDarkHolders > 0) DarkPalette else riderChoice
 
     /** Called by `OpenRideTheme` with the active rider's choice. */
     fun setRiderPalette(palette: OrPalette) {
-        if (riderPalette !== palette) riderPalette = palette
+        if (riderChoice !== palette) riderChoice = palette
     }
 
     internal fun holdDark() { forceDarkHolders++ }
