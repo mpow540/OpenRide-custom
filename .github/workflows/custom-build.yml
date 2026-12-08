@@ -67,6 +67,18 @@ jobs:
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest
 
+      # ScreenRenderTest (part of the unit tests) draws the main screens to PNGs; print them as
+      # base64 so they can be read from the log without downloading an artifact.
+      - name: Print rendered screens
+        if: always()
+        run: |
+          for f in app/build/screenshots/*.png; do
+            [ -e "$f" ] || continue
+            echo "=====BEGIN $(basename "$f")"
+            base64 -w 120 "$f"
+            echo "=====END"
+          done
+
       - name: Build bike APK
         run: ./gradlew :app:assembleDebugReal
 
