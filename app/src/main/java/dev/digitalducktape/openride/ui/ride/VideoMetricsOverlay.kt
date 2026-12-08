@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.digitalducktape.openride.ui.designsystem.DarkPalette
 import dev.digitalducktape.openride.ui.designsystem.OrColors
 import dev.digitalducktape.openride.ui.designsystem.OrIcons
 import dev.digitalducktape.openride.ui.designsystem.OrSize
@@ -35,8 +36,9 @@ import dev.digitalducktape.openride.ui.designsystem.OrSpacing
 import dev.digitalducktape.openride.ui.designsystem.OrType
 
 /** Watts, cadence and resistance each keep one colour, in the panel and on the minimized strip. */
-private val OutputColor = OrColors.Warning
-private val CadenceColor = OrColors.Info
+// Read straight from the dark palette: these are fixed once, and the overlay is always dark.
+private val OutputColor = DarkPalette.warning
+private val CadenceColor = DarkPalette.info
 private val ResistanceColor = Color(0xFFB59CF5)
 
 /** See-through black: the video shows through both the panel and the strip. */

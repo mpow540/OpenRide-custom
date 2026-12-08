@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import dev.digitalducktape.openride.core.ride.LiveAggregates
 import dev.digitalducktape.openride.core.ride.RideSessionState
 import dev.digitalducktape.openride.core.sensor.BikeMetrics
+import dev.digitalducktape.openride.ui.designsystem.DarkPalette
 import dev.digitalducktape.openride.ui.designsystem.OrColors
 import dev.digitalducktape.openride.ui.designsystem.OrIcons
 import dev.digitalducktape.openride.ui.designsystem.OrShapes
@@ -589,7 +590,7 @@ private fun outputColor(ride: InRideUiState): Color =
 private fun graphPowerColor(ride: InRideUiState): Color = ride.currentZone?.let { zoneColor(it) } ?: OrColors.Accent
 
 /** Grey, so it never reads as a zone colour. */
-private val CadenceLine = OrColors.OnSurfaceMuted
+private val CadenceLine = DarkPalette.onSurfaceMuted // fixed once; the card is always dark
 
 /** The graph line a big number is drawn as, if any. */
 @Composable

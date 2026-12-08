@@ -1,9 +1,11 @@
 package dev.digitalducktape.openride.ui.profile
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dev.digitalducktape.openride.core.backup.BackupRepository
 import dev.digitalducktape.openride.core.data.Profile
 import dev.digitalducktape.openride.core.data.ProfileRepository
+import dev.digitalducktape.openride.core.data.ThemeMode
 import dev.digitalducktape.openride.core.data.RideRepository
 import dev.digitalducktape.openride.core.importer.WorkoutHistoryCsv
 import java.time.ZoneId
@@ -26,6 +28,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 
 /**
  * Profile nav tab: shows the active rider and offers "Switch rider" (P0-3: "switch rider"
@@ -33,7 +36,7 @@ import kotlinx.coroutines.flow.combine
  */
 class ProfileTabViewModel(
     private val activeProfileHolder: ActiveProfileHolder,
-    profileRepository: ProfileRepository,
+    private val profileRepository: ProfileRepository,
     private val backupRepository: BackupRepository,
     private val rideRepository: RideRepository,
     private val telemetry: Telemetry,
@@ -56,6 +59,12 @@ class ProfileTabViewModel(
         } else {
             consentStore.set(Consent.Declined)
         }
+    }
+
+    /** Saves the active rider's theme (Dark, Light or System); the whole app switches with it. */
+    fun setThemeMode(mode: ThemeMode) {
+        val id = activeProfileHolder.activeProfileId.value ?: return
+        viewModelScope.launch { profileRepository.setThemeMode(id, mode) }
     }
 
     /** Clears the active profile so the caller can navigate back to profile select. */

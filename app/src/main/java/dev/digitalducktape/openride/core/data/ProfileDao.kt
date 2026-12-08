@@ -32,6 +32,10 @@ interface ProfileDao {
     @Query("UPDATE profiles SET headCalibration = :json WHERE id = :id")
     suspend fun setHeadCalibration(id: Long, json: String?)
 
+    /** [Profile.themeMode] alone, so switching theme never rewrites the rider's other fields. */
+    @Query("UPDATE profiles SET themeMode = :mode WHERE id = :id")
+    suspend fun setThemeMode(id: Long, mode: String)
+
     // --- Backup & restore (PRD P1-8, T15) ---------------------------------------------------
 
     @Query("SELECT * FROM profiles")

@@ -11,27 +11,29 @@ import androidx.compose.runtime.Composable
  * lime signal accent. Original to OpenRide: it deliberately avoids the red-on-black look of the
  * bike's stock software, and no other brand's palette is used as trade dress.
  *
- * Every text/background pair the app uses is listed in [OrColorPairs] and checked for WCAG AA
- * contrast by `OrColorsTest`. Add a pair there when a new combination appears.
+ * Every token reads the palette in force ([OrTheme.palette]): [DarkPalette] by default, or
+ * [LightPalette] for a rider who picked it. Every text/background pair the app uses is listed in
+ * [colorPairs] and checked for WCAG AA contrast on both palettes by `OrColorsTest`. Add a pair
+ * there when a new combination appears.
  */
 object OrColors {
     /** The screen. */
-    val Background = Color(0xFF0F1216)
+    val Background: Color get() = OrTheme.palette.background
 
     /** Cards, tiles, the navigation rail. */
-    val Surface = Color(0xFF181C22)
+    val Surface: Color get() = OrTheme.palette.surface
 
     /** The selected rail item, chips, inputs, dialogs: one step up from [Surface]. */
-    val SurfaceRaised = Color(0xFF222831)
+    val SurfaceRaised: Color get() = OrTheme.palette.surfaceRaised
 
     /** Hairlines and the secondary button's border. */
-    val Outline = Color(0xFF343C48)
+    val Outline: Color get() = OrTheme.palette.outline
 
     /** Primary text. */
-    val OnBackground = Color(0xFFF2F5F8)
+    val OnBackground: Color get() = OrTheme.palette.onBackground
 
     /** Secondary text: captions, labels, units. */
-    val OnSurfaceMuted = Color(0xFFA7B0BC)
+    val OnSurfaceMuted: Color get() = OrTheme.palette.onSurfaceMuted
 
     /**
      * Primary actions and the selected state: the active rider's own colour (their avatar
@@ -42,36 +44,36 @@ object OrColors {
         @Composable @ReadOnlyComposable
         get() = LocalOrAccent.current
 
-    /** The accent with no rider: the "Night Road" lime. */
-    val DefaultAccent = Color(0xFFC6F24E)
+    /** The accent with no rider: the "Night Road" lime (a deep green on the light palette). */
+    val DefaultAccent: Color get() = OrTheme.palette.defaultAccent
 
     /** Text and icons on [Accent] (whichever rider's), [Info], [Warning] and [Success] fills. */
-    val OnAccent = Color(0xFF0F1216)
+    val OnAccent: Color get() = OrTheme.palette.onAccent
 
     /** Informational banners, links. */
-    val Info = Color(0xFF6CC6FF)
+    val Info: Color get() = OrTheme.palette.info
 
     /** BETA badge, auto-pause, "saving", soft errors in text. */
-    val Warning = Color(0xFFFFB648)
+    val Warning: Color get() = OrTheme.palette.warning
 
     /**
      * Destructive confirmations only: actions that wipe data (Restore a backup). A fill only,
-     * with [OnDanger] text; never text or an icon on the dark ground (it fails contrast). End
+     * with [OnDanger] text; never text or an icon on the ground (it fails contrast). End
      * ride is not destructive and uses [Accent]; status indicators don't use it either.
      */
-    val Danger = Color(0xFFCC3A2D)
+    val Danger: Color get() = OrTheme.palette.danger
 
     /** Text on [Danger]. */
-    val OnDanger = Color(0xFFFFFFFF)
+    val OnDanger: Color get() = OrTheme.palette.onDanger
 
     /** Done, paired, above average. */
-    val Success = Color(0xFF4CD68E)
+    val Success: Color get() = OrTheme.palette.success
 
     /** Translucent black behind text and metrics laid over video. */
-    val Scrim = Color(0xB3000000)
+    val Scrim: Color get() = OrTheme.palette.scrim
 
     /** Hairline separators on [Background] and [Surface]. */
-    val Divider = Color(0x33FFFFFF)
+    val Divider: Color get() = OrTheme.palette.divider
 }
 
 /** A foreground drawn on a background, and the contrast it needs. */
@@ -81,73 +83,83 @@ data class OrColorPair(val name: String, val foreground: Color, val background: 
 internal const val TEXT = 4.5
 private const val LARGE = 3.0
 
-/** Every foreground/background combination the design system draws. */
-val OrColorPairs: List<OrColorPair> = listOf(
-    OrColorPair("text on background", OrColors.OnBackground, OrColors.Background, TEXT),
-    OrColorPair("text on surface", OrColors.OnBackground, OrColors.Surface, TEXT),
-    OrColorPair("text on raised surface", OrColors.OnBackground, OrColors.SurfaceRaised, TEXT),
-    OrColorPair("muted text on background", OrColors.OnSurfaceMuted, OrColors.Background, TEXT),
-    OrColorPair("muted text on surface", OrColors.OnSurfaceMuted, OrColors.Surface, TEXT),
-    OrColorPair("muted text on raised surface", OrColors.OnSurfaceMuted, OrColors.SurfaceRaised, TEXT),
-    OrColorPair("accent text on background", OrColors.DefaultAccent, OrColors.Background, TEXT),
-    OrColorPair("accent text on surface", OrColors.DefaultAccent, OrColors.Surface, TEXT),
-    OrColorPair("accent text on raised surface", OrColors.DefaultAccent, OrColors.SurfaceRaised, TEXT),
-    OrColorPair("text on accent", OrColors.OnAccent, OrColors.DefaultAccent, TEXT),
-    OrColorPair("info text on surface", OrColors.Info, OrColors.Surface, TEXT),
-    OrColorPair("text on info", OrColors.OnAccent, OrColors.Info, TEXT),
-    OrColorPair("warning text on background", OrColors.Warning, OrColors.Background, TEXT),
-    OrColorPair("warning text on surface", OrColors.Warning, OrColors.Surface, TEXT),
-    OrColorPair("text on warning", OrColors.OnAccent, OrColors.Warning, TEXT),
-    OrColorPair("text on danger", OrColors.OnDanger, OrColors.Danger, TEXT),
-    OrColorPair("success text on surface", OrColors.Success, OrColors.Surface, TEXT),
-    OrColorPair("text on success", OrColors.OnAccent, OrColors.Success, TEXT),
-    OrColorPair("secondary button border on background", OrColors.Outline, OrColors.Background, 1.5),
-    OrColorPair("danger fill on background", OrColors.Danger, OrColors.Background, LARGE),
-    OrColorPair("secondary button and switch border on surface", OrColors.Outline, OrColors.Surface, 1.5),
+/** Every foreground/background combination the design system draws, on palette [p]. */
+fun colorPairs(p: OrPalette, includeZones: Boolean = !p.isLight): List<OrColorPair> = listOf(
+    OrColorPair("text on background", p.onBackground, p.background, TEXT),
+    OrColorPair("text on surface", p.onBackground, p.surface, TEXT),
+    OrColorPair("text on raised surface", p.onBackground, p.surfaceRaised, TEXT),
+    OrColorPair("muted text on background", p.onSurfaceMuted, p.background, TEXT),
+    OrColorPair("muted text on surface", p.onSurfaceMuted, p.surface, TEXT),
+    OrColorPair("muted text on raised surface", p.onSurfaceMuted, p.surfaceRaised, TEXT),
+    OrColorPair("accent text on background", p.defaultAccent, p.background, TEXT),
+    OrColorPair("accent text on surface", p.defaultAccent, p.surface, TEXT),
+    OrColorPair("accent text on raised surface", p.defaultAccent, p.surfaceRaised, TEXT),
+    OrColorPair("text on accent", p.onAccent, p.defaultAccent, TEXT),
+    OrColorPair("info text on surface", p.info, p.surface, TEXT),
+    OrColorPair("text on info", p.onAccent, p.info, TEXT),
+    OrColorPair("warning text on background", p.warning, p.background, TEXT),
+    OrColorPair("warning text on surface", p.warning, p.surface, TEXT),
+    OrColorPair("text on warning", p.onAccent, p.warning, TEXT),
+    OrColorPair("text on danger", p.onDanger, p.danger, TEXT),
+    OrColorPair("success text on surface", p.success, p.surface, TEXT),
+    OrColorPair("text on success", p.onAccent, p.success, TEXT),
+    OrColorPair("secondary button border on background", p.outline, p.background, 1.5),
+    OrColorPair("danger fill on background", p.danger, p.background, LARGE),
+    OrColorPair("secondary button and switch border on surface", p.outline, p.surface, 1.5),
     // OrTextField's selection highlight: the accent at 30 % over the raised field.
     OrColorPair(
         "text on selection highlight",
-        OrColors.OnBackground,
-        OrColors.DefaultAccent.copy(alpha = 0.3f).compositeOver(OrColors.SurfaceRaised),
+        p.onBackground,
+        p.defaultAccent.copy(alpha = 0.3f).compositeOver(p.surfaceRaised),
         TEXT,
     ),
     // The ride's output reading in its zone's colour: 72 sp and up, so large text.
-    *OrZoneColors.mapIndexed { i, zone ->
+    // Ride screens stay on the dark palette, so the zone colours are only checked against it.
+    *(if (includeZones) OrZoneColors else emptyList()).mapIndexed { i, zone ->
         listOf(
-            OrColorPair("zone ${i + 1} numerals on background", zone, OrColors.Background, LARGE),
-            OrColorPair("zone ${i + 1} numerals on surface", zone, OrColors.Surface, LARGE),
+            OrColorPair("zone ${i + 1} numerals on background", zone, p.background, LARGE),
+            OrColorPair("zone ${i + 1} numerals on surface", zone, p.surface, LARGE),
         )
     }.flatten().toTypedArray(),
 )
 
+/** The pairs on the default (dark) palette. */
+val OrColorPairs: List<OrColorPair> = colorPairs(DarkPalette)
+
 /** The accent in force: `OpenRideTheme` provides the active rider's ([riderAccent]). */
-val LocalOrAccent = staticCompositionLocalOf { OrColors.DefaultAccent }
+val LocalOrAccent = staticCompositionLocalOf { DarkPalette.defaultAccent }
 
 /**
  * A rider's UI colour from their avatar colour (rider's ask, 2026-10-21: one colour per rider).
  * First turned at least [ACCENT_HUE_CLEARANCE] away from the status colours' hues
  * ([clearOfStatusHues]), so a red, amber or green avatar never makes a button read as Danger,
- * Warning or Success. Then lightened toward white just enough that [OrColors.OnAccent] text on it and it as text on every
- * dark surface stay at WCAG AA (4.5 : 1), so any avatar colour works; already-light ones are
- * used as they are. `null` (no rider) gives [OrColors.DefaultAccent].
+ * Warning or Success. Then, on the dark palette, lightened toward white just enough that
+ * [OrColors.OnAccent] text on it and it as text on every surface stay at WCAG AA (4.5 : 1); on
+ * the [light] palette it is darkened toward black instead, the same way. Colours already
+ * readable are used as they are. `null` (no rider) gives that palette's default accent.
  */
-fun riderAccent(avatarColor: Int?): Color {
-    if (avatarColor == null) return OrColors.DefaultAccent
+fun riderAccent(avatarColor: Int?, light: Boolean = false): Color {
+    val palette = if (light) LightPalette else DarkPalette
+    if (avatarColor == null) return palette.defaultAccent
     val base = clearOfStatusHues(Color(avatarColor).copy(alpha = 1f))
     var step = 0
     while (step <= 20) {
-        val c = towardWhite(base, step / 20f)
-        if (accentReadable(c)) return c
+        val t = step / 20f
+        val c = if (light) towardBlack(base, t) else towardWhite(base, t)
+        if (accentReadable(c, palette)) return c
         step++
     }
-    return OrColors.DefaultAccent
+    return palette.defaultAccent
 }
 
-/** [OnAccent] text on [accent], and [accent] as text on every dark surface, all at 4.5 : 1. */
-fun accentReadable(accent: Color): Boolean =
-    contrastRatio(OrColors.OnAccent, accent) >= TEXT &&
-        listOf(OrColors.Background, OrColors.Surface, OrColors.SurfaceRaised).all { contrastRatio(accent, it) >= TEXT }
+/** [OrPalette.onAccent] text on [accent], and [accent] as text on every surface of [palette], all at 4.5 : 1. */
+fun accentReadable(accent: Color, palette: OrPalette = DarkPalette): Boolean =
+    contrastRatio(palette.onAccent, accent) >= TEXT &&
+        listOf(palette.background, palette.surface, palette.surfaceRaised).all { contrastRatio(accent, it) >= TEXT }
 
+/** [color] blended toward black by [t] in plain sRGB, keeping its hue (see [towardWhite]). */
+private fun towardBlack(color: Color, t: Float): Color =
+    Color(color.red * (1f - t), color.green * (1f - t), color.blue * (1f - t))
 
 /**
  * [color] blended toward white by [t] in plain sRGB, which keeps its hue exactly (Compose's
@@ -163,7 +175,7 @@ const val ACCENT_HUE_CLEARANCE = 25f
 private const val GREY_SATURATION = 0.2f
 
 /** The status colours' hues, which an accent keeps clear of. */
-val StatusHues: List<Float> = listOf(OrColors.Danger, OrColors.Warning, OrColors.Success).map { hsv(it)[0] }
+val StatusHues: List<Float> = listOf(DarkPalette.danger, DarkPalette.warning, DarkPalette.success).map { hsv(it)[0] }
 
 /**
  * [color] with its hue moved, if needed, to the nearest hue at least [ACCENT_HUE_CLEARANCE] from

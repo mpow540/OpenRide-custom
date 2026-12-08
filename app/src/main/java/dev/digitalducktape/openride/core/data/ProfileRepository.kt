@@ -13,4 +13,7 @@ class ProfileRepository(private val profileDao: ProfileDao) {
     suspend fun updateProfile(profile: Profile) = profileDao.update(profile)
 
     suspend fun deleteProfile(profile: Profile) = profileDao.delete(profile)
+
+    /** Saves a rider's theme choice; the app switches as soon as the profile flow updates. */
+    suspend fun setThemeMode(id: Long, mode: ThemeMode) = profileDao.setThemeMode(id, mode.stored)
 }

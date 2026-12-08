@@ -1,5 +1,6 @@
 package dev.digitalducktape.openride.core.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -20,6 +21,9 @@ import androidx.room.PrimaryKey
  * @param headCalibration the rider's camera lean extremes for the mini-games (#33), as
  *   [dev.digitalducktape.openride.core.camera.HeadCalibration] JSON, reused while fresh (the
  *   same day). Added in schema version 6 ([MIGRATION_5_6]); `null` until the first calibration.
+ * @param themeMode this rider's app theme, a [ThemeMode] name ("DARK", "LIGHT" or "SYSTEM"); the
+ *   app switches with the active rider. Added in schema version 9 ([MIGRATION_8_9]), defaulting
+ *   to dark so existing riders see no change. Read it through [ThemeMode.fromStored].
  */
 @Entity(tableName = "profiles")
 data class Profile(
@@ -32,4 +36,5 @@ data class Profile(
     val pairedHrDeviceAddress: String? = null,
     val avatarPhotoPath: String? = null,
     val headCalibration: String? = null,
+    @ColumnInfo(defaultValue = "DARK") val themeMode: String = ThemeMode.Dark.stored,
 )

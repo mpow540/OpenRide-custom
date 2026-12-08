@@ -43,7 +43,8 @@ import dev.digitalducktape.openride.core.ride.RideSessionManager
 import dev.digitalducktape.openride.core.ride.RideSessionState
 import dev.digitalducktape.openride.core.telemetry.OverlayView
 import dev.digitalducktape.openride.ui.floating.FloatingMode
-import dev.digitalducktape.openride.ui.designsystem.riderAccent
+import dev.digitalducktape.openride.core.data.ThemeMode
+import dev.digitalducktape.openride.ui.designsystem.ForceDarkPalette
 import dev.digitalducktape.openride.ui.floating.FloatingMetricsActions
 import dev.digitalducktape.openride.ui.floating.FloatingMetricsCard
 import dev.digitalducktape.openride.ui.floating.FloatingMetricsState
@@ -292,7 +293,9 @@ class RideOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         val state by metrics.collectAsState()
         val prefs by settings.prefs.collectAsState()
         val pinching by pinchScale.collectAsState()
-        OpenRideTheme(accent = riderAccent(rider?.avatarColor)) {
+        OpenRideTheme(avatarColor = rider?.avatarColor, themeMode = ThemeMode.fromStored(rider?.themeMode)) {
+            // The floating card sits over other apps' video: it stays dark whatever the rider picked.
+            ForceDarkPalette()
             when (shown) {
                 OverlayContent.Metrics -> FloatingMetricsCard(
                     state = state,

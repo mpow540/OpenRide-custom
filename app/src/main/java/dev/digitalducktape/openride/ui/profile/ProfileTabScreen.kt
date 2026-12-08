@@ -42,6 +42,7 @@ import dev.digitalducktape.openride.core.music.MusicApp
 import dev.digitalducktape.openride.core.route.RouteHolder
 import dev.digitalducktape.openride.ui.common.ExportShare
 import dev.digitalducktape.openride.core.data.Profile
+import dev.digitalducktape.openride.core.data.ThemeMode
 import dev.digitalducktape.openride.ui.common.ProfileAvatar
 import dev.digitalducktape.openride.ui.designsystem.OrColors
 import dev.digitalducktape.openride.ui.designsystem.OrSpacing
@@ -196,6 +197,20 @@ fun ProfileTabScreen(
                             selected = units == UnitSystem.Metric,
                             onClick = { unitsSettings.set(UnitSystem.Metric) },
                         )
+                    }
+                }
+                OrSettingsDivider()
+                // Saved on the rider's profile, so each rider in the house keeps their own look.
+                val themeMode = ThemeMode.fromStored(activeProfile?.themeMode)
+                OrSettingsRow(title = "Theme", value = "Saved per rider") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(OrSpacing.xs), modifier = Modifier.selectableGroup()) {
+                        ThemeMode.entries.forEach { mode ->
+                            OrChip(
+                                text = mode.label,
+                                selected = themeMode == mode,
+                                onClick = { viewModel.setThemeMode(mode) },
+                            )
+                        }
                     }
                 }
                 OrSettingsDivider()

@@ -363,7 +363,7 @@ class DatabaseMigrationTest {
     }
 
     @Test
-    fun `a version-1 database migrates to the schema Room expects at version 8`() = runTest {
+    fun `a version-1 database migrates to the schema Room expects at version 9`() = runTest {
         val name = "migration-chain-test.db"
         context.deleteDatabase(name)
         openV1Database(name).execSQL(
@@ -376,13 +376,14 @@ class DatabaseMigrationTest {
         // Room validates every table against its entities on open, so a migration that misses
         // a column, an index or a foreign key fails here.
         val room = Room.databaseBuilder(context, OpenRideDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
             .allowMainThreadQueries()
             .build()
         try {
             val profile = room.profileDao().getById(1)
             assertEquals("Ed", profile?.name)
             assertNull(profile?.headCalibration)
+            assertEquals(ThemeMode.Dark, ThemeMode.fromStored(profile?.themeMode))
             assertEquals(emptyList<GameResult>(), room.gameResultDao().getAllOnce())
         } finally {
             room.close()
@@ -412,7 +413,7 @@ class DatabaseMigrationTest {
         helper = null
 
         val room = Room.databaseBuilder(context, OpenRideDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
             .allowMainThreadQueries()
             .build()
         try {
@@ -422,5 +423,30 @@ class DatabaseMigrationTest {
             room.close()
             context.deleteDatabase(name)
         }
+    }
+
+    @Test
+    fun `migration 8 to 9 gives every existing rider the dark theme`() = runTest {
+        val name = "migration-8-9.db"
+        context.deleteDatabase(name)
+        val v8 = openV1Database(name)
+        listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+            .forEach { it.migrate(v8) }
+        v8.execSQL("INSERT INTO profiles (id, name, avatarEmoji, avatarColor, weightKg, ftp) VALUES (1, 'Ed', '🚴', 0, NULL, 200)")
+
+        MIGRATION_8_9.migrate(v8)
+
+        v8.query("SELECT themeMode FROM profiles WHERE id = 1").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals("DARK", it.getString(0))
+        }
+        v8.execSQL("UPDATE profiles SET themeMode = 'LIGHT' WHERE id = 1")
+        v8.query("SELECT themeMode FROM profiles WHERE id = 1").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(ThemeMode.Light, ThemeMode.fromStored(it.getString(0)))
+        }
+        helper?.close()
+        helper = null
+        context.deleteDatabase(name)
     }
 }

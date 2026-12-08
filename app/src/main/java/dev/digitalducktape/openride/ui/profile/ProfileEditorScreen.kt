@@ -38,6 +38,7 @@ import dev.digitalducktape.openride.core.profile.AvatarPhotoStore
 import dev.digitalducktape.openride.ui.common.ProfileAvatar
 import dev.digitalducktape.openride.ui.designsystem.BikePreview
 import dev.digitalducktape.openride.ui.designsystem.LocalOrAccent
+import dev.digitalducktape.openride.ui.designsystem.OrTheme
 import dev.digitalducktape.openride.ui.designsystem.OrColors
 import dev.digitalducktape.openride.ui.designsystem.OrSpacing
 import dev.digitalducktape.openride.ui.designsystem.OrType
@@ -165,7 +166,7 @@ fun ProfileEditorScreen(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    CompositionLocalProvider(LocalOrAccent provides riderAccent(uiState.avatarColor)) {
+    CompositionLocalProvider(LocalOrAccent provides riderAccent(uiState.avatarColor, light = OrTheme.palette.isLight)) {
         Column(modifier = modifier.fillMaxSize().background(OrColors.Background)) {
             OrTopBar(
                 title = title,

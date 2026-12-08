@@ -30,6 +30,7 @@ import dev.digitalducktape.openride.core.ride.RideSessionState
 import dev.digitalducktape.openride.core.route.RoutePosition
 import dev.digitalducktape.openride.core.units.UnitSystem
 import dev.digitalducktape.openride.ui.common.TimeFormat
+import dev.digitalducktape.openride.ui.designsystem.ForceDarkPalette
 import dev.digitalducktape.openride.ui.designsystem.OrColors
 import dev.digitalducktape.openride.ui.designsystem.OrShapes
 import dev.digitalducktape.openride.ui.designsystem.OrSpacing
@@ -58,6 +59,8 @@ fun InRideScreen(
     onRideEnded: (rideId: Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Ride screens stay dark whatever theme the rider picked (metrics over video, zone colours).
+    ForceDarkPalette()
     val uiState by viewModel.uiState.collectAsState(initial = InRideUiState())
     val scope = rememberCoroutineScope()
     var showEndConfirmation by remember { mutableStateOf(false) }

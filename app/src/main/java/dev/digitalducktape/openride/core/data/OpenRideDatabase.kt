@@ -8,7 +8,7 @@ import dev.digitalducktape.openride.core.content.ContentSourceDao
 
 @Database(
     entities = [Profile::class, Ride::class, RideSample::class, ContentSource::class, GameResult::class],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 abstract class OpenRideDatabase : RoomDatabase() {
@@ -132,5 +132,12 @@ val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE game_results ADD COLUMN planId TEXT")
         db.execSQL("ALTER TABLE game_results ADD COLUMN planRun INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+/** Schema 9: each rider keeps their own theme ([Profile.themeMode]); everyone starts dark. */
+val MIGRATION_8_9 = object : androidx.room.migration.Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE profiles ADD COLUMN themeMode TEXT NOT NULL DEFAULT 'DARK'")
     }
 }
