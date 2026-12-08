@@ -100,7 +100,7 @@ fun ZoneBar(watts: Int, ftp: Int, modifier: Modifier = Modifier, showThresholds:
                     )
                 }
             }
-            val gap = 3.dp.toPx()
+            val gap = 1.5.dp.toPx() // thin black dividers (rider, 2026-12-08)
             for (i in 1 until ZoneBarMath.ZONES) {
                 drawRect(
                     color = Color.Black,

@@ -363,10 +363,10 @@ private fun TopScrimRow(
         uiState.goalProgress?.let { GoalHairline(it) }
         Box {
             // With the controls away, only the time (and any status) stays, with no dark band.
-            AnimatedVisibility(visible = !controlsVisible, enter = fadeIn(), exit = fadeOut()) {
+            androidx.compose.animation.AnimatedVisibility(visible = !controlsVisible, enter = fadeIn(), exit = fadeOut()) {
                 ElapsedOnly(uiState = uiState, modifier = Modifier.padding(horizontal = OrSpacing.lg, vertical = OrSpacing.md))
             }
-            AnimatedVisibility(visible = controlsVisible, enter = fadeIn(), exit = fadeOut()) {
+            androidx.compose.animation.AnimatedVisibility(visible = controlsVisible, enter = fadeIn(), exit = fadeOut()) {
                 TopStripContent(
                     uiState = uiState,
                     classMuted = classMuted,

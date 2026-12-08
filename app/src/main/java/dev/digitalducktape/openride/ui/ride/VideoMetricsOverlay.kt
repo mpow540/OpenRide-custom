@@ -366,7 +366,12 @@ private fun SlimItem(
 ) {
     // Every item is the same height with its label at the top and its number at the bottom, so
     // labels share one line and numbers one baseline whatever their size.
-    Column(modifier = Modifier.height(SlimItemHeight), verticalArrangement = Arrangement.SpaceBetween) {
+    Column(
+        modifier = Modifier.height(SlimItemHeight),
+        verticalArrangement = Arrangement.SpaceBetween,
+        // The number sits centred under its heading (rider, 2026-12-08).
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OrSpacing.xs)) {
             icon()
             Text(text = label.uppercase(), style = OrType.Eyebrow, color = color, maxLines = 1)
