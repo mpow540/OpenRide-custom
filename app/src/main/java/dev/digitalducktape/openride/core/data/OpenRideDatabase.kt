@@ -7,8 +7,11 @@ import dev.digitalducktape.openride.core.content.ContentSource
 import dev.digitalducktape.openride.core.content.ContentSourceDao
 
 @Database(
-    entities = [Profile::class, Ride::class, RideSample::class, ContentSource::class, GameResult::class],
-    version = 9,
+    entities = [
+        Profile::class, Ride::class, RideSample::class, ContentSource::class, GameResult::class,
+        SavedVideo::class, RecentSearch::class,
+    ],
+    version = 10,
     exportSchema = true,
 )
 abstract class OpenRideDatabase : RoomDatabase() {
@@ -16,6 +19,8 @@ abstract class OpenRideDatabase : RoomDatabase() {
     abstract fun rideDao(): RideDao
     abstract fun contentSourceDao(): ContentSourceDao
     abstract fun gameResultDao(): GameResultDao
+    abstract fun savedVideoDao(): SavedVideoDao
+    abstract fun recentSearchDao(): RecentSearchDao
 
     companion object {
         const val DATABASE_NAME = "openride.db"
@@ -139,5 +144,25 @@ val MIGRATION_7_8 = object : androidx.room.migration.Migration(7, 8) {
 val MIGRATION_8_9 = object : androidx.room.migration.Migration(8, 9) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE profiles ADD COLUMN themeMode TEXT NOT NULL DEFAULT 'DARK'")
+    }
+}
+
+/** Schema 10: YouTube search keeps each rider's saved videos and recent searches. */
+val MIGRATION_9_10 = object : androidx.room.migration.Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `saved_videos` (" +
+                "`profileId` INTEGER NOT NULL, `videoId` TEXT NOT NULL, `title` TEXT NOT NULL, " +
+                "`thumbnailUrl` TEXT NOT NULL, `channelName` TEXT NOT NULL, `channelId` TEXT, " +
+                "`durationSec` INTEGER, `savedEpochMs` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`profileId`, `videoId`), FOREIGN KEY(`profileId`) REFERENCES " +
+                "`profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `recent_searches` (" +
+                "`profileId` INTEGER NOT NULL, `query` TEXT NOT NULL, `searchedEpochMs` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`profileId`, `query`), FOREIGN KEY(`profileId`) REFERENCES " +
+                "`profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
     }
 }

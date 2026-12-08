@@ -33,7 +33,7 @@ import dev.digitalducktape.openride.ui.theme.OpenRideTheme
 
 /** The four sections on Home, in tile order (top row, then bottom row). */
 enum class HomeSection(val eyebrow: String, val title: String, val subtitle: String) {
-    YouTube("Browse", "YouTube", "Channels and playlists"),
+    YouTube("Browse", "YouTube", "Search, save and ride any video"),
     Scenic("Scenic", "Scenic rides", "Curated routes to ride through"),
     Spin("Classes", "Spin classes", "Indoor cycling workouts"),
     Plex("Media", "Plex", "Your own library, ride recorded"),

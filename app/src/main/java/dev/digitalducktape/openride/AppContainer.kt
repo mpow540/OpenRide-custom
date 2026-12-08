@@ -41,6 +41,12 @@ import dev.digitalducktape.openride.core.data.MIGRATION_5_6
 import dev.digitalducktape.openride.core.data.MIGRATION_6_7
 import dev.digitalducktape.openride.core.data.MIGRATION_7_8
 import dev.digitalducktape.openride.core.data.MIGRATION_8_9
+import dev.digitalducktape.openride.core.data.MIGRATION_9_10
+import dev.digitalducktape.openride.core.data.RecentSearchDao
+import dev.digitalducktape.openride.core.data.SavedVideoDao
+import dev.digitalducktape.openride.core.search.SearchKeySettings
+import dev.digitalducktape.openride.core.search.SharedPrefsSearchKeySettings
+import dev.digitalducktape.openride.core.search.YouTubeSearchRepository
 import dev.digitalducktape.openride.core.data.OpenRideDatabase
 import dev.digitalducktape.openride.core.data.ProfileHeadCalibrationStore
 import dev.digitalducktape.openride.core.data.ProfileRepository
@@ -131,7 +137,7 @@ class AppContainer(private val applicationContext: Context) {
             applicationContext,
             OpenRideDatabase::class.java,
             OpenRideDatabase.DATABASE_NAME,
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10).build()
     }
 
     /** Rider avatar photos on disk (camera capture feature); paths live on [dev.digitalducktape.openride.core.data.Profile.avatarPhotoPath]. */
@@ -545,6 +551,16 @@ class AppContainer(private val applicationContext: Context) {
     val contentRepository: YouTubeContentRepository by lazy {
         YouTubeContentRepository(applicationContext, contentSourceRepository)
     }
+
+    /** The optional YouTube Data API key that search falls back to. */
+    val searchKeySettings: SearchKeySettings by lazy { SharedPrefsSearchKeySettings(applicationContext) }
+
+    /** Each rider's saved videos and recent searches on the YouTube screen. */
+    val savedVideoDao: SavedVideoDao by lazy { database.savedVideoDao() }
+    val recentSearchDao: RecentSearchDao by lazy { database.recentSearchDao() }
+
+    /** YouTube search for the YouTube screen (key-free, with the API key as a fallback). */
+    val youTubeSearchRepository: YouTubeSearchRepository by lazy { YouTubeSearchRepository(searchKeySettings) }
 
     /** Resolves pasted channel/playlist links for the Content Sources screen. */
     val channelHandleResolver: ChannelHandleResolver by lazy {

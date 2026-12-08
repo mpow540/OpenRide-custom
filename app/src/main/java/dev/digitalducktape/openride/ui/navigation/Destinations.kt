@@ -32,6 +32,9 @@ object Destinations {
     /** Rider-managed Classes catalog (channels and playlists), reachable from the Profile tab. */
     const val ContentSources = "content_sources"
 
+    /** YouTube search, with each rider's saved videos and recent searches (Home's YouTube tile). */
+    const val YouTubeSearch = "youtube_search"
+
     private const val RideSummaryBase = "ride_summary"
     const val RideIdArg = "rideId"
     const val RideSummary = "$RideSummaryBase/{$RideIdArg}"

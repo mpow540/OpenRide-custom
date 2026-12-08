@@ -70,7 +70,7 @@ private val TickStyle = TextStyle(fontSize = 14.sp, lineHeight = 18.sp, fontWeig
  * is always visible. [ftp] must be positive; the caller hides the bar when the rider has none.
  */
 @Composable
-fun ZoneBar(watts: Int, ftp: Int, modifier: Modifier = Modifier) {
+fun ZoneBar(watts: Int, ftp: Int, modifier: Modifier = Modifier, showThresholds: Boolean = true) {
     val progress by animateFloatAsState(
         targetValue = ZoneBarMath.progress(watts, ftp),
         animationSpec = tween(durationMillis = 350),
@@ -109,7 +109,7 @@ fun ZoneBar(watts: Int, ftp: Int, modifier: Modifier = Modifier) {
                 )
             }
         }
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(22.dp)) {
+        if (showThresholds) BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(22.dp)) {
             val barWidth = maxWidth
             ZoneBarMath.thresholds(ftp).forEachIndexed { index, start ->
                 Text(

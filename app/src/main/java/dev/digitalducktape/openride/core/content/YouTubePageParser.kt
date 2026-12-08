@@ -196,7 +196,7 @@ class YouTubePageParser(private val nowEpochMs: () -> Long = System::currentTime
      * opening `{`, rather than with a regex — the blob is ~1 MB of JSON containing arbitrary
      * `}` and `</script>` sequences inside string values, so a lazy regex match truncates it.
      */
-    private fun extractInitialData(html: String): String {
+    internal fun extractInitialData(html: String): String {
         val marker = MARKERS.firstNotNullOfOrNull { marker ->
             html.indexOf(marker).takeIf { it >= 0 }?.let { it + marker.length }
         } ?: throw ContentParseException("no ytInitialData in page")

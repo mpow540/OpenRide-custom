@@ -34,6 +34,8 @@ import dev.digitalducktape.openride.ui.profile.HrPairingViewModel
 import dev.digitalducktape.openride.ui.ride.InRideScreen
 import dev.digitalducktape.openride.ui.ride.InRideViewModel
 import dev.digitalducktape.openride.ui.ride.VideoRideScreen
+import dev.digitalducktape.openride.ui.search.YouTubeSearchRoute
+import dev.digitalducktape.openride.ui.search.YouTubeSearchViewModel
 import dev.digitalducktape.openride.ui.ride.RideSummaryRoute
 import dev.digitalducktape.openride.ui.ride.RideSummaryViewModel
 
@@ -184,6 +186,28 @@ fun OpenRideNavHost(appContainer: AppContainer) {
                 versionName = BuildConfig.VERSION_NAME,
                 onDone = { navController.popBackStack() },
                 onCheckForUpdates = { navController.navigate(Destinations.AppUpdate) },
+            )
+        }
+
+        composable(Destinations.YouTubeSearch) {
+            val viewModel: YouTubeSearchViewModel = viewModel(
+                factory = viewModelFactory {
+                    YouTubeSearchViewModel(
+                        appContainer.youTubeSearchRepository,
+                        appContainer.savedVideoDao,
+                        appContainer.recentSearchDao,
+                        appContainer.contentSourceRepository,
+                        appContainer.rideSessionManager,
+                        appContainer.activeProfileHolder,
+                        appContainer.searchKeySettings,
+                        routeLoaded = { appContainer.routeHolder.activeRoute.value != null },
+                    )
+                },
+            )
+            YouTubeSearchRoute(
+                viewModel = viewModel,
+                onStartVideoRide = { videoId -> navController.navigate(Destinations.videoRide(videoId)) },
+                onBack = { navController.popBackStack() },
             )
         }
 

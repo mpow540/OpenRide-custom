@@ -47,10 +47,14 @@ private val ZoneBoxColor = Color(0x4D000000)
 
 private const val PanelWidthFraction = 0.69f
 
+/** The slim bar: wider and much lower than the panel (about 10% of the screen against 20%). */
+private const val SlimWidthFraction = 0.78f
+private val SlimHeight = 92.dp
+
 /**
- * The metrics over a video ride: a wide, low, see-through panel centred near the bottom, and a
- * tiny strip with just the watts to tuck it down to. Tapping the chevron (panel) or the strip
- * switches between the two.
+ * The metrics over a video ride: a wide, see-through panel centred near the bottom, and a
+ * [SlimBar] with the same numbers in one low row to tuck it down to. Every ride starts on the
+ * full panel; tapping the chevron (panel) or the bar switches between the two.
  *
  * The panel has the output as one big number in the middle, with its running average and best to
  * either side, the power-zone bar beneath it (hidden while the rider has no FTP), and cadence and
@@ -70,7 +74,7 @@ fun VideoMetricsOverlay(
     if (expanded) {
         ExpandedPanel(uiState = uiState, onMinimize = onToggle, modifier = modifier)
     } else {
-        MinimizedStrip(uiState = uiState, onExpand = onToggle, modifier = modifier)
+        SlimBar(uiState = uiState, onExpand = onToggle, modifier = modifier)
     }
 }
 
@@ -241,37 +245,92 @@ private fun OverlayDivider() {
     )
 }
 
+/**
+ * The compressed overlay: everything the full panel shows, in one low row (about a tenth of the
+ * screen against the panel's fifth). Cadence | watts with average and best | zone and FTP %
+ * over the zone bar (without its watt numbers) | resistance. Tapping it opens the full panel.
+ */
 @Composable
-private fun MinimizedStrip(
+private fun SlimBar(
     uiState: InRideUiState,
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val live = uiState.sensorsAvailable
+    val dash = "--"
+    val ftp = uiState.ftp?.takeIf { it > 0 }
+    val watts = uiState.metrics.powerWatts
     Row(
         modifier = modifier
             .padding(bottom = OrSpacing.lg)
+            .fillMaxWidth(SlimWidthFraction)
+            .height(SlimHeight)
             .clip(RoundedCornerShape(50))
             .background(PanelColor)
-            .clickable(onClick = onExpand)
-            .padding(horizontal = OrSpacing.lg, vertical = OrSpacing.sm),
+            .clickable(onClickLabel = "Show full metrics", onClick = onExpand)
+            .padding(start = OrSpacing.xl, end = OrSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(OrSpacing.lg),
     ) {
-        BoltIcon(OutputColor, Modifier.size(24.dp))
-        Text(
-            text = if (uiState.sensorsAvailable) "${uiState.metrics.powerWatts}" else "--",
-            style = OrType.Title,
-            color = OrColors.OnBackground,
-            maxLines = 1,
-        )
-        Text(text = "W", style = OrType.Caption, color = OrColors.OnSurfaceMuted, maxLines = 1)
+        SlimValue(value = if (live) "${uiState.metrics.cadenceRpm}" else dash, unit = "rpm", color = CadenceColor)
+        SlimDivider()
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm)) {
+            Text(
+                text = if (live) "$watts" else dash,
+                style = OrType.MetricSecondary.copy(fontSize = 48.sp, lineHeight = 52.sp),
+                color = OrColors.OnBackground,
+                maxLines = 1,
+            )
+            Text(text = "W", style = OrType.Caption, color = OutputColor, maxLines = 1, modifier = Modifier.padding(bottom = 6.dp))
+        }
+        Column {
+            Text(text = "Avg ${uiState.aggregates.avgPower}", style = OrType.Caption, color = OrColors.OnSurfaceMuted, maxLines = 1)
+            Text(text = "Best ${uiState.aggregates.maxPower}", style = OrType.Caption, color = OrColors.OnSurfaceMuted, maxLines = 1)
+        }
+        if (ftp != null) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OrSpacing.xs)) {
+                Row {
+                    Text(
+                        text = "Zone " + (uiState.currentZone?.number?.toString() ?: dash),
+                        style = OrType.Caption,
+                        color = OrColors.OnBackground,
+                        maxLines = 1,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        text = (if (live) "${Math.round(watts * 100.0 / ftp)}%" else dash) + " FTP",
+                        style = OrType.Caption,
+                        color = OrColors.OnBackground,
+                        maxLines = 1,
+                    )
+                }
+                ZoneBar(watts = if (live) watts else 0, ftp = ftp, showThresholds = false)
+            }
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
+        SlimDivider()
+        SlimValue(value = if (live) "${uiState.metrics.resistancePercent}" else dash, unit = "%", color = ResistanceColor)
         Icon(
             imageVector = OrIcons.Collapse,
-            contentDescription = "Show metrics",
+            contentDescription = null,
             tint = OrColors.OnSurfaceMuted,
             modifier = Modifier.size(OrSize.IconInline),
         )
     }
+}
+
+@Composable
+private fun SlimValue(value: String, unit: String, color: Color) {
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(OrSpacing.xs)) {
+        Text(text = value, style = OrType.MetricFlank.copy(fontSize = 36.sp, lineHeight = 40.sp), color = OrColors.OnBackground, maxLines = 1)
+        Text(text = unit, style = OrType.Caption, color = color, maxLines = 1, modifier = Modifier.padding(bottom = 4.dp))
+    }
+}
+
+@Composable
+private fun SlimDivider() {
+    Box(modifier = Modifier.width(1.dp).height(48.dp).background(OrColors.Divider))
 }
 
 @Composable

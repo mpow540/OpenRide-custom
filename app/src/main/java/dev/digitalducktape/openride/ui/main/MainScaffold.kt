@@ -231,10 +231,7 @@ fun MainScaffold(
                         when (section) {
                             // Classes is where the channels and playlists live; the tile picks
                             // the chip it opens on (YouTube = everything).
-                            HomeSection.YouTube -> {
-                                classesViewModel.setCategory(CategoryFilter.All)
-                                navigateToTab(MainTabs.Classes)
-                            }
+                            HomeSection.YouTube -> outerNavController.navigate(Destinations.YouTubeSearch)
                             HomeSection.Scenic -> {
                                 classesViewModel.setCategory(CategoryFilter.Scenic)
                                 navigateToTab(MainTabs.Classes)
