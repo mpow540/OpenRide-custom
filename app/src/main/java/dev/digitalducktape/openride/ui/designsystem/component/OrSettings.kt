@@ -1,6 +1,7 @@
 package dev.digitalducktape.openride.ui.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,7 +45,8 @@ fun OrSettingsGroup(title: String, modifier: Modifier = Modifier, content: @Comp
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(OrShapes.Medium)
-                .background(OrColors.Surface),
+                .background(OrColors.Surface)
+                .border(1.dp, OrColors.CardBorder, OrShapes.Medium),
             content = content,
         )
     }

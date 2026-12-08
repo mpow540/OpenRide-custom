@@ -1,5 +1,28 @@
 package dev.digitalducktape.openride.ui.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.digitalducktape.openride.ui.designsystem.OrIcons
+import dev.digitalducktape.openride.ui.designsystem.OrShapes
+import dev.digitalducktape.openride.ui.designsystem.OrSize
+import dev.digitalducktape.openride.ui.designsystem.OrTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,11 +55,18 @@ import dev.digitalducktape.openride.ui.designsystem.component.OrTile
 import dev.digitalducktape.openride.ui.theme.OpenRideTheme
 
 /** The four sections on Home, in tile order (top row, then bottom row). */
-enum class HomeSection(val eyebrow: String, val title: String, val subtitle: String) {
-    YouTube("Browse", "YouTube", "Search, save and ride any video"),
-    Scenic("Scenic", "Scenic rides", "Curated routes to ride through"),
-    Spin("Classes", "Spin classes", "Indoor cycling workouts"),
-    Plex("Media", "Plex", "Your own library, ride recorded"),
+enum class HomeSection(val eyebrow: String, val title: String, val subtitle: String, val glow: Color) {
+    YouTube("Browse", "YouTube", "Search, save and ride any video", Color(0xFF465AE6)),
+    Scenic("Scenic", "Scenic rides", "Curated routes to ride through", Color(0xFF1E96AA)),
+    Spin("Classes", "Spin classes", "Indoor cycling workouts", Color(0xFF8C46DC)),
+    Plex("Media", "Plex", "Your own library, ride recorded", Color(0xFFD23C8C)),
+}
+
+private fun HomeSection.icon(): ImageVector = when (this) {
+    HomeSection.YouTube -> Icons.Filled.Search
+    HomeSection.Scenic -> Icons.Filled.Place
+    HomeSection.Spin -> OrIcons.Classes
+    HomeSection.Plex -> OrIcons.Play
 }
 
 /**
@@ -125,33 +155,64 @@ fun HomeScreen(
     }
 }
 
-/** One of the four equal tiles: every tile shares its row's height and half its width. */
+/**
+ * One of the four equal tiles: every tile shares its row's height and half its width. In the
+ * stock bike software's style: a hairline-bordered card with a soft glow in the section's own
+ * colour rising from its far corner, a white icon disc and tracked label at the top, and the
+ * title and line under it at the bottom.
+ */
 @Composable
 private fun RowScope.SectionTile(
     section: HomeSection,
     onOpenSection: (HomeSection) -> Unit,
 ) {
-    OrTile(
-        modifier = Modifier.weight(1f).fillMaxHeight(),
-        onClick = { onOpenSection(section) },
+    val glowAlpha = if (OrTheme.palette.isLight) 0.18f else 0.40f
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clip(OrShapes.Large)
+            .background(OrColors.Surface)
+            .drawBehind {
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(section.glow.copy(alpha = glowAlpha), Color.Transparent),
+                        center = Offset(size.width, size.height),
+                        radius = size.maxDimension * 0.75f,
+                    ),
+                )
+            }
+            .border(1.dp, OrColors.CardBorder, OrShapes.Large)
+            .clickable(role = Role.Button, onClick = { onOpenSection(section) })
+            .padding(OrSpacing.xl),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        OrEyebrow(text = section.eyebrow, color = OrColors.Accent)
-        Text(
-            text = section.title,
-            style = OrType.Title,
-            color = OrColors.OnBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Clip,
-            modifier = Modifier.padding(top = OrSpacing.sm),
-        )
-        Text(
-            text = section.subtitle,
-            style = OrType.Body,
-            color = OrColors.OnSurfaceMuted,
-            maxLines = 1,
-            overflow = TextOverflow.Clip,
-            modifier = Modifier.padding(top = OrSpacing.xs),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OrSpacing.md)) {
+            Box(
+                modifier = Modifier.size(OrSize.TouchMin).clip(CircleShape).background(OrColors.OnBackground),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(section.icon(), contentDescription = null, tint = OrColors.Background, modifier = Modifier.size(OrSize.IconInline))
+            }
+            OrEyebrow(text = section.eyebrow)
+        }
+        Column {
+            Text(
+                text = section.title,
+                style = OrType.ScreenTitle.copy(fontSize = 32.sp, lineHeight = 38.sp),
+                color = OrColors.OnBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Clip,
+            )
+            Text(
+                text = section.subtitle,
+                style = OrType.Body,
+                color = OrColors.OnSurfaceMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Clip,
+                modifier = Modifier.padding(top = OrSpacing.xs),
+            )
+        }
     }
 }
 
@@ -172,12 +233,7 @@ private fun QuickStartBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(OrSpacing.md),
         ) {
-            Text(
-                text = "Quick start",
-                style = OrType.Subtitle,
-                color = OrColors.OnBackground,
-                maxLines = 1,
-            )
+            OrEyebrow(text = "Quick start")
             Text(
                 text = uiState.goalLabel,
                 style = OrType.Body,

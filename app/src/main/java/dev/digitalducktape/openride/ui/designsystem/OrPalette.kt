@@ -32,25 +32,30 @@ class OrPalette(
     val success: Color,
     val scrim: Color,
     val divider: Color,
+    /** The faint hairline round cards, tiles and settings groups. */
+    val cardBorder: Color,
 )
 
 val DarkPalette = OrPalette(
     isLight = false,
-    background = Color(0xFF0F1216),
-    surface = Color(0xFF181C22),
-    surfaceRaised = Color(0xFF222831),
-    outline = Color(0xFF343C48),
-    onBackground = Color(0xFFF2F5F8),
-    onSurfaceMuted = Color(0xFFA7B0BC),
+    // Near-black ground with cards a shade up and a faint hairline round each, as on the stock
+    // bike software's dark screens.
+    background = Color(0xFF0E0F11),
+    surface = Color(0xFF16171A),
+    surfaceRaised = Color(0xFF24262B),
+    outline = Color(0xFF3A3D44),
+    onBackground = Color(0xFFF4F4F5),
+    onSurfaceMuted = Color(0xFFA3A4AA),
     defaultAccent = Color(0xFFC6F24E),
-    onAccent = Color(0xFF0F1216),
+    onAccent = Color(0xFF0E0F11),
     info = Color(0xFF6CC6FF),
     warning = Color(0xFFFFB648),
     danger = Color(0xFFCC3A2D),
     onDanger = Color(0xFFFFFFFF),
     success = Color(0xFF4CD68E),
     scrim = Color(0xB3000000),
-    divider = Color(0x33FFFFFF),
+    divider = Color(0x29FFFFFF),
+    cardBorder = Color(0xFF2A2C31),
 )
 
 /**
@@ -75,6 +80,7 @@ val LightPalette = OrPalette(
     // Scrims sit over video, which is dark or light regardless of the theme.
     scrim = Color(0xB3000000),
     divider = Color(0x1F000000),
+    cardBorder = Color(0xFFDCE1E8),
 )
 
 /**

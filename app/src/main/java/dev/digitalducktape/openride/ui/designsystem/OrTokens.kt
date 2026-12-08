@@ -62,8 +62,8 @@ object OrSize {
 /** Corner radii. */
 object OrRadius {
     val sm = 12.dp
-    val md = 20.dp
-    val lg = 28.dp
+    val md = 18.dp
+    val lg = 18.dp
 }
 
 /** Shapes built from [OrRadius]. */

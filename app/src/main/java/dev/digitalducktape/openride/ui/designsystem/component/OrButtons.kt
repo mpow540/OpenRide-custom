@@ -41,7 +41,7 @@ fun OrPrimaryButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = OrShapes.Medium,
+        shape = OrShapes.Pill,
         colors = ButtonDefaults.buttonColors(
             containerColor = OrColors.Accent,
             contentColor = OrColors.OnAccent,
@@ -67,7 +67,7 @@ fun OrAccentButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = OrShapes.Small,
+        shape = OrShapes.Pill,
         colors = ButtonDefaults.buttonColors(
             containerColor = OrColors.Accent,
             contentColor = OrColors.OnAccent,
@@ -90,13 +90,15 @@ fun OrSecondaryButton(
     enabled: Boolean = true,
     icon: ImageVector? = null,
 ) {
-    OutlinedButton(
+    // A filled grey pill, as on the stock bike software, rather than an outline.
+    Button(
         onClick = onClick,
         enabled = enabled,
-        shape = OrShapes.Small,
-        border = BorderStroke(OrSpacing.xs / 2, OrColors.Outline),
-        colors = ButtonDefaults.outlinedButtonColors(
+        shape = OrShapes.Pill,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = OrColors.SurfaceRaised,
             contentColor = OrColors.OnBackground,
+            disabledContainerColor = OrColors.Surface,
             disabledContentColor = OrColors.OnSurfaceMuted,
         ),
         contentPadding = PaddingValues(horizontal = OrSpacing.lg),
@@ -117,7 +119,7 @@ fun OrDangerButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = OrShapes.Small,
+        shape = OrShapes.Pill,
         colors = ButtonDefaults.buttonColors(
             containerColor = OrColors.Danger,
             contentColor = OrColors.OnDanger,

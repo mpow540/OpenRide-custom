@@ -17,6 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -51,9 +53,9 @@ fun OrNavBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> 
 }
 
 /**
- * One destination: its icon (or [emoji]) beside an [OrType.NavLabel] label, on one line. The
- * selected one sits on [OrColors.SurfaceRaised] with an accent bar along its top edge and an
- * accent icon and label.
+ * One destination: its icon (or [emoji]) over an [OrType.NavLabel] label, as the stock bike
+ * software's bottom bar does, with a hairline between destinations. The selected one is in full
+ * white; the rest are muted.
  */
 @Composable
 fun RowScope.OrNavBarItem(
@@ -64,27 +66,25 @@ fun RowScope.OrNavBarItem(
     modifier: Modifier = Modifier,
     emoji: String? = null,
 ) {
-    val tint = if (selected) OrColors.Accent else OrColors.OnSurfaceMuted
+    val tint = if (selected) OrColors.OnBackground else OrColors.OnSurfaceMuted
     Box(
         modifier = modifier
             .weight(1f)
             .fillMaxHeight()
-            .background(if (selected) OrColors.SurfaceRaised else Color.Transparent)
             .selectable(selected = selected, onClick = onClick, role = Role.Tab),
     ) {
-        if (selected) {
-            Box(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(OrSpacing.xs)
-                    .background(OrColors.Accent),
-            )
-        }
-        Row(
+        // The hairline on each item's leading edge separates it from the one before.
+        Box(
+            Modifier
+                .align(Alignment.CenterStart)
+                .width(1.dp)
+                .fillMaxHeight(0.5f)
+                .background(OrColors.Divider),
+        )
+        Column(
             modifier = Modifier.align(Alignment.Center),
-            horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm + OrSpacing.xs / 2),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(OrSpacing.xs / 2),
         ) {
             if (emoji != null) {
                 // The emoji's own colours carry it; an unselected one is simply dimmed.
@@ -92,7 +92,7 @@ fun RowScope.OrNavBarItem(
             } else {
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(OrSize.NavIcon))
             }
-            OrLabel(text = label, style = OrType.NavLabel, color = tint)
+            OrLabel(text = label, style = OrType.Caption.copy(fontWeight = FontWeight.Medium), color = tint)
         }
     }
 }

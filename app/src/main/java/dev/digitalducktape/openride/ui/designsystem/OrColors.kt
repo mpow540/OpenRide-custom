@@ -74,6 +74,9 @@ object OrColors {
 
     /** Hairline separators on [Background] and [Surface]. */
     val Divider: Color get() = OrTheme.palette.divider
+
+    /** The faint hairline round cards, tiles and settings groups. Decorative: not a contrast pair. */
+    val CardBorder: Color get() = OrTheme.palette.cardBorder
 }
 
 /** A foreground drawn on a background, and the contrast it needs. */

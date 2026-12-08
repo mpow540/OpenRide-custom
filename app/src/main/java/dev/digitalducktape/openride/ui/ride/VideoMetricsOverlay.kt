@@ -167,7 +167,7 @@ private fun CenterColumn(uiState: InRideUiState, settings: VideoOverlaySettings,
         Row(verticalAlignment = Alignment.CenterVertically) {
             BoltIcon(OutputColor, Modifier.size(22.dp))
             Spacer(Modifier.width(OrSpacing.sm))
-            Text(text = "watts", style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1)
+            Text(text = "WATTS", style = OrType.Eyebrow, color = DarkPalette.onSurfaceMuted, maxLines = 1)
             if (settings.showDistance) {
                 Spacer(Modifier.width(OrSpacing.lg))
                 DistanceIcon(DistanceColor, Modifier.size(22.dp))
@@ -191,7 +191,7 @@ private fun CenterColumn(uiState: InRideUiState, settings: VideoOverlaySettings,
                 horizontalArrangement = Arrangement.spacedBy(OrSpacing.md),
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = "Zone", style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1)
+                    Text(text = "ZONE", style = OrType.Eyebrow, color = DarkPalette.onSurfaceMuted, maxLines = 1)
                     Text(
                         text = uiState.currentZone?.number?.toString() ?: dash,
                         style = OrType.MetricFlank,
@@ -205,7 +205,7 @@ private fun CenterColumn(uiState: InRideUiState, settings: VideoOverlaySettings,
                     modifier = Modifier.weight(1f).padding(top = OrSpacing.sm),
                 )
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = "FTP", style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1)
+                    Text(text = "FTP", style = OrType.Eyebrow, color = DarkPalette.onSurfaceMuted, maxLines = 1)
                     Text(
                         text = if (live) "${Math.round(watts * 100.0 / ftp)}%" else dash,
                         style = OrType.MetricFlank,
@@ -232,7 +232,7 @@ private fun CenterColumn(uiState: InRideUiState, settings: VideoOverlaySettings,
 @Composable
 private fun OverlayFlank(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier.padding(bottom = OrSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = label, style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1)
+        Text(text = label.uppercase(), style = OrType.Eyebrow, color = DarkPalette.onSurfaceMuted, maxLines = 1)
         Text(text = value, style = OrType.MetricFlank, color = DarkPalette.onBackground, maxLines = 1)
     }
 }
@@ -250,7 +250,7 @@ private fun OverlaySideMetric(
         Row(verticalAlignment = Alignment.CenterVertically) {
             icon()
             Spacer(Modifier.width(OrSpacing.sm))
-            Text(text = label, style = OrType.Caption, color = color, maxLines = 1)
+            Text(text = label.uppercase(), style = OrType.Eyebrow, color = color, maxLines = 1)
         }
         Text(text = value, style = OrType.MetricPrimary, color = DarkPalette.onBackground, maxLines = 1)
         Text(text = unit, style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1)

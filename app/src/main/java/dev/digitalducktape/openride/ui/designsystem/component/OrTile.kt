@@ -1,6 +1,7 @@
 package dev.digitalducktape.openride.ui.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -36,6 +37,7 @@ fun OrTile(
         modifier = modifier
             .clip(OrShapes.Large)
             .background(OrColors.Surface)
+            .border(1.dp, OrColors.CardBorder, OrShapes.Large)
             .then(clickable)
             .padding(contentPadding),
         content = content,

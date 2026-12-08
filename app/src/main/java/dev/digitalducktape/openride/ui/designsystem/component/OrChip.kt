@@ -41,9 +41,8 @@ fun OrChip(
     Row(
         modifier = modifier
             .heightIn(min = OrSize.TouchMin)
-            .clip(OrShapes.Small)
+            .clip(OrShapes.Pill)
             .background(if (selected) OrColors.Accent else OrColors.SurfaceRaised)
-            .border(1.dp, if (selected) Color.Transparent else OrColors.Outline, OrShapes.Small)
             .selectable(selected = selected, onClick = onClick, role = if (dropdown) Role.DropdownList else Role.Checkbox)
             .padding(start = OrSpacing.md, end = if (dropdown) OrSpacing.sm else OrSpacing.md),
         horizontalArrangement = Arrangement.spacedBy(OrSpacing.xs),
