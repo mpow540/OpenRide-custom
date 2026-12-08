@@ -43,6 +43,7 @@ import dev.digitalducktape.openride.core.telemetry.ClassRideTelemetry
 import dev.digitalducktape.openride.core.telemetry.NoOpTelemetry
 import dev.digitalducktape.openride.ui.classes.YouTubeEmbed
 import dev.digitalducktape.openride.ui.common.TimeFormat
+import dev.digitalducktape.openride.core.data.VideoOverlaySettings
 import dev.digitalducktape.openride.ui.designsystem.ForceDarkPalette
 import dev.digitalducktape.openride.ui.designsystem.OrColors
 import dev.digitalducktape.openride.ui.designsystem.OrShapes
@@ -90,6 +91,7 @@ fun VideoRideScreen(
     onRideEnded: (rideId: Long) -> Unit,
     modifier: Modifier = Modifier,
     classTelemetry: ClassRideTelemetry = remember { ClassRideTelemetry(NoOpTelemetry) },
+    overlaySettings: VideoOverlaySettings = VideoOverlaySettings(),
 ) {
     // Ride screens stay dark whatever theme the rider picked (metrics over video, zone colours).
     ForceDarkPalette()
@@ -176,6 +178,7 @@ fun VideoRideScreen(
                 expanded = metricsExpanded,
                 onToggle = { metricsExpanded = !metricsExpanded },
                 modifier = Modifier.align(Alignment.BottomCenter),
+                settings = overlaySettings,
             )
         } else {
             RideControlsPill(

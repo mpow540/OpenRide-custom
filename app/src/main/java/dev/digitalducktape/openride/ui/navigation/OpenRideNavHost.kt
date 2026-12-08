@@ -33,7 +33,11 @@ import dev.digitalducktape.openride.ui.profile.HrPairingRoute
 import dev.digitalducktape.openride.ui.profile.HrPairingViewModel
 import dev.digitalducktape.openride.ui.ride.InRideScreen
 import dev.digitalducktape.openride.ui.ride.InRideViewModel
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import dev.digitalducktape.openride.ui.ride.VideoRideScreen
+import dev.digitalducktape.openride.core.data.VideoOverlaySettings
+import dev.digitalducktape.openride.ui.ride.VideoOverlaySettingsScreen
 import dev.digitalducktape.openride.ui.search.YouTubeSearchRoute
 import dev.digitalducktape.openride.ui.search.YouTubeSearchViewModel
 import dev.digitalducktape.openride.ui.ride.RideSummaryRoute
@@ -189,6 +193,20 @@ fun OpenRideNavHost(appContainer: AppContainer) {
             )
         }
 
+        composable(Destinations.VideoOverlaySettings) {
+            val rider by appContainer.activeProfile.collectAsState()
+            val scope = rememberCoroutineScope()
+            VideoOverlaySettingsScreen(
+                settings = VideoOverlaySettings.of(rider),
+                riderName = rider?.name,
+                units = appContainer.unitsSettings.system.collectAsState().value,
+                onChange = { settings ->
+                    rider?.id?.let { id -> scope.launch { appContainer.profileRepository.setOverlaySettings(id, settings) } }
+                },
+                onBack = { navController.popBackStack() },
+            )
+        }
+
         composable(Destinations.YouTubeSearch) {
             val viewModel: YouTubeSearchViewModel = viewModel(
                 factory = viewModelFactory {
@@ -272,9 +290,11 @@ fun OpenRideNavHost(appContainer: AppContainer) {
                     )
                 },
             )
+            val rider by appContainer.activeProfile.collectAsState()
             VideoRideScreen(
                 viewModel = viewModel,
                 videoId = videoId,
+                overlaySettings = VideoOverlaySettings.of(rider),
                 classTelemetry = appContainer.classRideTelemetry,
                 onRideEnded = { rideId ->
                     navController.navigate(Destinations.rideSummary(rideId)) {

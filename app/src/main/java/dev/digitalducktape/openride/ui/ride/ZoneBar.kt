@@ -25,7 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.digitalducktape.openride.core.ride.PowerZone
-import dev.digitalducktape.openride.ui.designsystem.OrColors
+import dev.digitalducktape.openride.ui.designsystem.DarkPalette
 import dev.digitalducktape.openride.ui.designsystem.OrZoneColors
 import kotlin.math.roundToInt
 
@@ -115,7 +115,7 @@ fun ZoneBar(watts: Int, ftp: Int, modifier: Modifier = Modifier, showThresholds:
                 Text(
                     text = start.toString(),
                     style = TickStyle,
-                    color = OrColors.OnSurfaceMuted,
+                    color = DarkPalette.onSurfaceMuted,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     modifier = Modifier

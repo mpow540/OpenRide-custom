@@ -11,7 +11,7 @@ import dev.digitalducktape.openride.core.content.ContentSourceDao
         Profile::class, Ride::class, RideSample::class, ContentSource::class, GameResult::class,
         SavedVideo::class, RecentSearch::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
 )
 abstract class OpenRideDatabase : RoomDatabase() {
@@ -164,5 +164,14 @@ val MIGRATION_9_10 = object : androidx.room.migration.Migration(9, 10) {
                 "PRIMARY KEY(`profileId`, `query`), FOREIGN KEY(`profileId`) REFERENCES " +
                 "`profiles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         )
+    }
+}
+
+/** Schema 11: each rider's video-ride overlay settings, defaulting to the overlay as first built. */
+val MIGRATION_10_11 = object : androidx.room.migration.Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE profiles ADD COLUMN overlayShowDistance INTEGER NOT NULL DEFAULT 1")
+        db.execSQL("ALTER TABLE profiles ADD COLUMN overlayShowZone INTEGER NOT NULL DEFAULT 1")
+        db.execSQL("ALTER TABLE profiles ADD COLUMN overlayOpacityPercent INTEGER NOT NULL DEFAULT 42")
     }
 }

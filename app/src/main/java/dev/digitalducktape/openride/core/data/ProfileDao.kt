@@ -36,6 +36,13 @@ interface ProfileDao {
     @Query("UPDATE profiles SET themeMode = :mode WHERE id = :id")
     suspend fun setThemeMode(id: Long, mode: String)
 
+    /** The rider's video-ride overlay settings alone ([VideoOverlaySettings]). */
+    @Query(
+        "UPDATE profiles SET overlayShowDistance = :showDistance, overlayShowZone = :showZone, " +
+            "overlayOpacityPercent = :opacityPercent WHERE id = :id",
+    )
+    suspend fun setOverlaySettings(id: Long, showDistance: Boolean, showZone: Boolean, opacityPercent: Int)
+
     // --- Backup & restore (PRD P1-8, T15) ---------------------------------------------------
 
     @Query("SELECT * FROM profiles")

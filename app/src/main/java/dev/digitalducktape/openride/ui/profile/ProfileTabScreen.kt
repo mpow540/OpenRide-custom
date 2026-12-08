@@ -86,6 +86,7 @@ fun ProfileTabScreen(
     onShowAbout: () -> Unit,
     onShowTelemetryInfo: () -> Unit,
     onManageContentSources: () -> Unit,
+    onOpenVideoOverlay: () -> Unit = {},
     routeHolder: RouteHolder,
     /** The app the music player's button opens, chosen here; null before one is. */
     musicApp: MusicApp?,
@@ -213,6 +214,12 @@ fun ProfileTabScreen(
                         }
                     }
                 }
+                OrSettingsDivider()
+                OrSettingsRow(
+                    title = "Ride overlay",
+                    value = "Distance, zone bar, transparency",
+                    onClick = onOpenVideoOverlay,
+                )
                 OrSettingsDivider()
                 OrSettingsRow(
                     title = "Heart-rate strap",

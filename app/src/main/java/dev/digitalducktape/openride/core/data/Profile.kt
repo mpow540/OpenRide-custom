@@ -24,6 +24,8 @@ import androidx.room.PrimaryKey
  * @param themeMode this rider's app theme, a [ThemeMode] name ("DARK", "LIGHT" or "SYSTEM"); the
  *   app switches with the active rider. Added in schema version 9 ([MIGRATION_8_9]), defaulting
  *   to dark so existing riders see no change. Read it through [ThemeMode.fromStored].
+ * @param overlayShowDistance, overlayShowZone, overlayOpacityPercent this rider's video-ride
+ *   overlay settings ([VideoOverlaySettings]). Added in schema version 11 ([MIGRATION_10_11]).
  */
 @Entity(tableName = "profiles")
 data class Profile(
@@ -37,4 +39,7 @@ data class Profile(
     val avatarPhotoPath: String? = null,
     val headCalibration: String? = null,
     @ColumnInfo(defaultValue = "DARK") val themeMode: String = ThemeMode.Dark.stored,
+    @ColumnInfo(defaultValue = "1") val overlayShowDistance: Boolean = true,
+    @ColumnInfo(defaultValue = "1") val overlayShowZone: Boolean = true,
+    @ColumnInfo(defaultValue = "42") val overlayOpacityPercent: Int = VideoOverlaySettings.DEFAULT_OPACITY_PERCENT,
 )

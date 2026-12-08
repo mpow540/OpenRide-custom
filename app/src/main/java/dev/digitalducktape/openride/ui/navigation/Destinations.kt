@@ -35,6 +35,9 @@ object Destinations {
     /** YouTube search, with each rider's saved videos and recent searches (Home's YouTube tile). */
     const val YouTubeSearch = "youtube_search"
 
+    /** The active rider's video-ride overlay settings, with a live preview. */
+    const val VideoOverlaySettings = "video_overlay_settings"
+
     private const val RideSummaryBase = "ride_summary"
     const val RideIdArg = "rideId"
     const val RideSummary = "$RideSummaryBase/{$RideIdArg}"

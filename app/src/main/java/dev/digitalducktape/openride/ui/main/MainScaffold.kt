@@ -307,6 +307,7 @@ fun MainScaffold(
                     onManageContentSources = {
                         outerNavController.navigate(Destinations.ContentSources)
                     },
+                    onOpenVideoOverlay = { outerNavController.navigate(Destinations.VideoOverlaySettings) },
                     routeHolder = appContainer.routeHolder,
                     musicApp = remember(defaultMusicApp) { defaultMusicApp?.let { MusicApps.find(context, it) } },
                     onMusicAppChosen = {

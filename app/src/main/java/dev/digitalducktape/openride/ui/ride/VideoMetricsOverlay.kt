@@ -28,8 +28,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.digitalducktape.openride.core.data.VideoOverlaySettings
 import dev.digitalducktape.openride.ui.designsystem.DarkPalette
-import dev.digitalducktape.openride.ui.designsystem.OrColors
 import dev.digitalducktape.openride.ui.designsystem.OrIcons
 import dev.digitalducktape.openride.ui.designsystem.OrSize
 import dev.digitalducktape.openride.ui.designsystem.OrSpacing
@@ -40,16 +40,17 @@ import dev.digitalducktape.openride.ui.designsystem.OrType
 private val OutputColor = DarkPalette.warning
 private val CadenceColor = DarkPalette.info
 private val ResistanceColor = Color(0xFFB59CF5)
+private val DistanceColor = Color(0xFF7BD8A8)
 
 /** See-through black: the video shows through both the panel and the strip. */
-private val PanelColor = Color(0x6B000000)
 private val ZoneBoxColor = Color(0x4D000000)
 
 private const val PanelWidthFraction = 0.69f
 
-/** The slim bar: wider and much lower than the panel (about 10% of the screen against 20%). */
+/** The slim bar: wider and much lower than the panel (about 11% of the screen against 20%). */
 private const val SlimWidthFraction = 0.78f
-private val SlimHeight = 92.dp
+private val SlimHeight = 104.dp
+private val SlimIcon = 16.dp
 
 /**
  * The metrics over a video ride: a wide, see-through panel centred near the bottom, and a
@@ -58,9 +59,11 @@ private val SlimHeight = 92.dp
  *
  * The panel has the output as one big number in the middle, with its running average and best to
  * either side, the power-zone bar beneath it (hidden while the rider has no FTP), and cadence and
- * resistance in their own columns, set off by thin dividers. Speed, distance and total output are
- * not on it: they are on the ride summary. A paired heart-rate strap still shows, as one small
- * line under the zone bar.
+ * resistance in their own columns, set off by thin dividers. Distance and the zone bar can each
+ * be switched off, and the backing's transparency set, per rider ([VideoOverlaySettings]).
+ * Speed and total output are not on it: they are on the ride summary. A paired heart-rate strap
+ * still shows, as one small line under the zone bar. Colours come straight from [DarkPalette]:
+ * the overlay is always dark, including in the settings preview of a light-theme rider.
  *
  * Values follow PRD P0-9: "--" whenever the sensor feed is down, never a fake zero.
  */
@@ -70,17 +73,25 @@ fun VideoMetricsOverlay(
     expanded: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    settings: VideoOverlaySettings = VideoOverlaySettings(),
 ) {
+    val backing = Color.Black.copy(alpha = settings.opacity)
     if (expanded) {
-        ExpandedPanel(uiState = uiState, onMinimize = onToggle, modifier = modifier)
+        ExpandedPanel(uiState = uiState, settings = settings, backing = backing, onMinimize = onToggle, modifier = modifier)
     } else {
-        SlimBar(uiState = uiState, onExpand = onToggle, modifier = modifier)
+        SlimBar(uiState = uiState, settings = settings, backing = backing, onExpand = onToggle, modifier = modifier)
     }
 }
+
+/** Distance in the rider's units, one decimal: "12.4". */
+private fun distanceText(uiState: InRideUiState): String =
+    String.format(java.util.Locale.US, "%.1f", uiState.units.distance(uiState.distanceMiles))
 
 @Composable
 private fun ExpandedPanel(
     uiState: InRideUiState,
+    settings: VideoOverlaySettings,
+    backing: Color,
     onMinimize: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -92,7 +103,7 @@ private fun ExpandedPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(PanelColor)
+                .background(backing)
                 .padding(vertical = OrSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -105,7 +116,7 @@ private fun ExpandedPanel(
                 modifier = Modifier.weight(0.23f),
             )
             OverlayDivider()
-            CenterColumn(uiState = uiState, modifier = Modifier.weight(0.54f))
+            CenterColumn(uiState = uiState, settings = settings, modifier = Modifier.weight(0.54f))
             OverlayDivider()
             OverlaySideMetric(
                 label = "Resistance",
@@ -119,7 +130,7 @@ private fun ExpandedPanel(
         Icon(
             imageVector = OrIcons.Expand,
             contentDescription = "Minimize metrics",
-            tint = OrColors.OnSurfaceMuted,
+            tint = DarkPalette.onSurfaceMuted,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .size(OrSize.TouchMin)
@@ -130,7 +141,7 @@ private fun ExpandedPanel(
 }
 
 @Composable
-private fun CenterColumn(uiState: InRideUiState, modifier: Modifier = Modifier) {
+private fun CenterColumn(uiState: InRideUiState, settings: VideoOverlaySettings, modifier: Modifier = Modifier) {
     val live = uiState.sensorsAvailable
     val dash = "--"
     val ftp = uiState.ftp?.takeIf { it > 0 }
@@ -148,7 +159,7 @@ private fun CenterColumn(uiState: InRideUiState, modifier: Modifier = Modifier) 
             Text(
                 text = if (live) "$watts" else dash,
                 style = OrType.MetricHero.copy(fontSize = 88.sp, lineHeight = 92.sp),
-                color = OrColors.OnBackground,
+                color = DarkPalette.onBackground,
                 maxLines = 1,
             )
             OverlayFlank(label = "Best", value = "${uiState.aggregates.maxPower}")
@@ -156,9 +167,20 @@ private fun CenterColumn(uiState: InRideUiState, modifier: Modifier = Modifier) 
         Row(verticalAlignment = Alignment.CenterVertically) {
             BoltIcon(OutputColor, Modifier.size(22.dp))
             Spacer(Modifier.width(OrSpacing.sm))
-            Text(text = "watts", style = OrType.Caption, color = OrColors.OnSurfaceMuted, maxLines = 1)
+            Text(text = "watts", style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1)
+            if (settings.showDistance) {
+                Spacer(Modifier.width(OrSpacing.lg))
+                DistanceIcon(DistanceColor, Modifier.size(22.dp))
+                Spacer(Modifier.width(OrSpacing.sm))
+                Text(
+                    text = "${distanceText(uiState)} ${uiState.units.distanceUnit}",
+                    style = OrType.Caption,
+                    color = DarkPalette.onSurfaceMuted,
+                    maxLines = 1,
+                )
+            }
         }
-        if (ftp != null) {
+        if (ftp != null && settings.showZone) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -169,11 +191,11 @@ private fun CenterColumn(uiState: InRideUiState, modifier: Modifier = Modifier) 
                 horizontalArrangement = Arrangement.spacedBy(OrSpacing.md),
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = "Zone", style = OrType.Caption, color = OrColors.OnSurfaceMuted, maxLines = 1)
+                    Text(text = "Zone", style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1)
                     Text(
                         text = uiState.currentZone?.number?.toString() ?: dash,
                         style = OrType.MetricFlank,
-                        color = OrColors.OnBackground,
+                        color = DarkPalette.onBackground,
                         maxLines = 1,
                     )
                 }
@@ -183,11 +205,11 @@ private fun CenterColumn(uiState: InRideUiState, modifier: Modifier = Modifier) 
                     modifier = Modifier.weight(1f).padding(top = OrSpacing.sm),
                 )
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(text = "FTP", style = OrType.Caption, color = OrColors.OnSurfaceMuted, maxLines = 1)
+                    Text(text = "FTP", style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1)
                     Text(
                         text = if (live) "${Math.round(watts * 100.0 / ftp)}%" else dash,
                         style = OrType.MetricFlank,
-                        color = OrColors.OnBackground,
+                        color = DarkPalette.onBackground,
                         maxLines = 1,
                     )
                 }
@@ -199,7 +221,7 @@ private fun CenterColumn(uiState: InRideUiState, modifier: Modifier = Modifier) 
                     uiState.heartRateBpm?.takeIf { uiState.heartRateConnected }?.let { "$it bpm" } ?: dash
                     ),
                 style = OrType.Caption,
-                color = OrColors.OnSurfaceMuted,
+                color = DarkPalette.onSurfaceMuted,
                 maxLines = 1,
                 modifier = Modifier.padding(top = OrSpacing.xs),
             )
@@ -210,8 +232,8 @@ private fun CenterColumn(uiState: InRideUiState, modifier: Modifier = Modifier) 
 @Composable
 private fun OverlayFlank(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier.padding(bottom = OrSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = label, style = OrType.Caption, color = OrColors.OnSurfaceMuted, maxLines = 1)
-        Text(text = value, style = OrType.MetricFlank, color = OrColors.OnBackground, maxLines = 1)
+        Text(text = label, style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1)
+        Text(text = value, style = OrType.MetricFlank, color = DarkPalette.onBackground, maxLines = 1)
     }
 }
 
@@ -230,8 +252,8 @@ private fun OverlaySideMetric(
             Spacer(Modifier.width(OrSpacing.sm))
             Text(text = label, style = OrType.Caption, color = color, maxLines = 1)
         }
-        Text(text = value, style = OrType.MetricPrimary, color = OrColors.OnBackground, maxLines = 1)
-        Text(text = unit, style = OrType.Caption, color = OrColors.OnSurfaceMuted, maxLines = 1)
+        Text(text = value, style = OrType.MetricPrimary, color = DarkPalette.onBackground, maxLines = 1)
+        Text(text = unit, style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1)
     }
 }
 
@@ -241,24 +263,27 @@ private fun OverlayDivider() {
         modifier = Modifier
             .width(1.dp)
             .height(120.dp)
-            .background(OrColors.Divider),
+            .background(DarkPalette.divider),
     )
 }
 
 /**
- * The compressed overlay: everything the full panel shows, in one low row (about a tenth of the
- * screen against the panel's fifth). Cadence | watts with average and best | zone and FTP %
- * over the zone bar (without its watt numbers) | resistance. Tapping it opens the full panel.
+ * The compressed overlay: the panel's numbers in one low row (about a tenth of the screen
+ * against the panel's fifth), each under a small coloured icon and label so they read at a
+ * glance: cadence | output with average and best | zone and FTP % over the zone bar (without
+ * its watt numbers) | resistance | distance. Tapping it opens the full panel.
  */
 @Composable
 private fun SlimBar(
     uiState: InRideUiState,
+    settings: VideoOverlaySettings,
+    backing: Color,
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val live = uiState.sensorsAvailable
     val dash = "--"
-    val ftp = uiState.ftp?.takeIf { it > 0 }
+    val ftp = uiState.ftp?.takeIf { it > 0 }?.takeIf { settings.showZone }
     val watts = uiState.metrics.powerWatts
     Row(
         modifier = modifier
@@ -266,41 +291,35 @@ private fun SlimBar(
             .fillMaxWidth(SlimWidthFraction)
             .height(SlimHeight)
             .clip(RoundedCornerShape(50))
-            .background(PanelColor)
+            .background(backing)
             .clickable(onClickLabel = "Show full metrics", onClick = onExpand)
             .padding(start = OrSpacing.xl, end = OrSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(OrSpacing.lg),
     ) {
-        SlimValue(value = if (live) "${uiState.metrics.cadenceRpm}" else dash, unit = "rpm", color = CadenceColor)
+        SlimItem(label = "Cadence", color = CadenceColor, icon = { CadenceIcon(CadenceColor, Modifier.size(SlimIcon)) },
+            value = if (live) "${uiState.metrics.cadenceRpm}" else dash, unit = "rpm")
         SlimDivider()
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm)) {
-            Text(
-                text = if (live) "$watts" else dash,
-                style = OrType.MetricSecondary.copy(fontSize = 48.sp, lineHeight = 52.sp),
-                color = OrColors.OnBackground,
-                maxLines = 1,
-            )
-            Text(text = "W", style = OrType.Caption, color = OutputColor, maxLines = 1, modifier = Modifier.padding(bottom = 6.dp))
-        }
+        SlimItem(label = "Output", color = OutputColor, icon = { BoltIcon(OutputColor, Modifier.size(SlimIcon)) },
+            value = if (live) "$watts" else dash, unit = "W", big = true)
         Column {
-            Text(text = "Avg ${uiState.aggregates.avgPower}", style = OrType.Caption, color = OrColors.OnSurfaceMuted, maxLines = 1)
-            Text(text = "Best ${uiState.aggregates.maxPower}", style = OrType.Caption, color = OrColors.OnSurfaceMuted, maxLines = 1)
+            Text(text = "Avg ${uiState.aggregates.avgPower}", style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1)
+            Text(text = "Best ${uiState.aggregates.maxPower}", style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1)
         }
         if (ftp != null) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OrSpacing.xs)) {
                 Row {
                     Text(
-                        text = "Zone " + (uiState.currentZone?.number?.toString() ?: dash),
-                        style = OrType.Caption,
-                        color = OrColors.OnBackground,
+                        text = "ZONE " + (uiState.currentZone?.number?.toString() ?: dash),
+                        style = OrType.Eyebrow,
+                        color = DarkPalette.onBackground,
                         maxLines = 1,
                     )
                     Spacer(Modifier.weight(1f))
                     Text(
                         text = (if (live) "${Math.round(watts * 100.0 / ftp)}%" else dash) + " FTP",
-                        style = OrType.Caption,
-                        color = OrColors.OnBackground,
+                        style = OrType.Eyebrow,
+                        color = DarkPalette.onBackground,
                         maxLines = 1,
                     )
                 }
@@ -310,27 +329,52 @@ private fun SlimBar(
             Spacer(Modifier.weight(1f))
         }
         SlimDivider()
-        SlimValue(value = if (live) "${uiState.metrics.resistancePercent}" else dash, unit = "%", color = ResistanceColor)
+        SlimItem(label = "Resistance", color = ResistanceColor, icon = { ResistanceIcon(ResistanceColor, Modifier.size(SlimIcon)) },
+            value = if (live) "${uiState.metrics.resistancePercent}" else dash, unit = "%")
+        if (settings.showDistance) {
+            SlimDivider()
+            SlimItem(label = "Distance", color = DistanceColor, icon = { DistanceIcon(DistanceColor, Modifier.size(SlimIcon)) },
+                value = distanceText(uiState), unit = uiState.units.distanceUnit)
+        }
         Icon(
             imageVector = OrIcons.Collapse,
             contentDescription = null,
-            tint = OrColors.OnSurfaceMuted,
+            tint = DarkPalette.onSurfaceMuted,
             modifier = Modifier.size(OrSize.IconInline),
         )
     }
 }
 
+/** One slim-bar reading: icon and label on top, value and unit under them. */
 @Composable
-private fun SlimValue(value: String, unit: String, color: Color) {
-    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(OrSpacing.xs)) {
-        Text(text = value, style = OrType.MetricFlank.copy(fontSize = 36.sp, lineHeight = 40.sp), color = OrColors.OnBackground, maxLines = 1)
-        Text(text = unit, style = OrType.Caption, color = color, maxLines = 1, modifier = Modifier.padding(bottom = 4.dp))
+private fun SlimItem(
+    label: String,
+    color: Color,
+    icon: @Composable () -> Unit,
+    value: String,
+    unit: String,
+    big: Boolean = false,
+) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OrSpacing.xs)) {
+            icon()
+            Text(text = label.uppercase(), style = OrType.Eyebrow, color = color, maxLines = 1)
+        }
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(OrSpacing.xs)) {
+            Text(
+                text = value,
+                style = if (big) OrType.MetricSecondary.copy(fontSize = 44.sp, lineHeight = 46.sp) else OrType.MetricFlank.copy(fontSize = 34.sp, lineHeight = 38.sp),
+                color = DarkPalette.onBackground,
+                maxLines = 1,
+            )
+            Text(text = unit, style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1, modifier = Modifier.padding(bottom = 4.dp))
+        }
     }
 }
 
 @Composable
 private fun SlimDivider() {
-    Box(modifier = Modifier.width(1.dp).height(48.dp).background(OrColors.Divider))
+    Box(modifier = Modifier.width(1.dp).height(48.dp).background(DarkPalette.divider))
 }
 
 @Composable
@@ -377,5 +421,22 @@ private fun ResistanceIcon(color: Color, modifier: Modifier = Modifier.size(22.d
         drawLine(color, Offset(0f, h * 0.7f), Offset(w, h * 0.7f), strokeWidth = stroke, cap = StrokeCap.Round)
         drawCircle(color, radius = w * 0.17f, center = Offset(w * 0.34f, h * 0.3f))
         drawCircle(color, radius = w * 0.17f, center = Offset(w * 0.68f, h * 0.7f))
+    }
+}
+
+/** A route: two stops joined by a winding line. */
+@Composable
+private fun DistanceIcon(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val stroke = w * 0.12f
+        val path = Path().apply {
+            moveTo(w * 0.2f, h * 0.82f)
+            cubicTo(w * 0.95f, h * 0.82f, w * 0.05f, h * 0.18f, w * 0.8f, h * 0.18f)
+        }
+        drawPath(path, color, style = Stroke(width = stroke, cap = StrokeCap.Round))
+        drawCircle(color, radius = w * 0.13f, center = Offset(w * 0.2f, h * 0.82f))
+        drawCircle(color, radius = w * 0.13f, center = Offset(w * 0.8f, h * 0.18f))
     }
 }

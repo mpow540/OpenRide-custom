@@ -363,7 +363,7 @@ class DatabaseMigrationTest {
     }
 
     @Test
-    fun `a version-1 database migrates to the schema Room expects at version 10`() = runTest {
+    fun `a version-1 database migrates to the schema Room expects at version 11`() = runTest {
         val name = "migration-chain-test.db"
         context.deleteDatabase(name)
         openV1Database(name).execSQL(
@@ -376,7 +376,7 @@ class DatabaseMigrationTest {
         // Room validates every table against its entities on open, so a migration that misses
         // a column, an index or a foreign key fails here.
         val room = Room.databaseBuilder(context, OpenRideDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
             .allowMainThreadQueries()
             .build()
         try {
@@ -413,7 +413,7 @@ class DatabaseMigrationTest {
         helper = null
 
         val room = Room.databaseBuilder(context, OpenRideDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
             .allowMainThreadQueries()
             .build()
         try {
@@ -468,6 +468,28 @@ class DatabaseMigrationTest {
         db.execSQL("INSERT INTO recent_searches (profileId, `query`, searchedEpochMs) VALUES (1, 'climb', 5)")
         db.query("SELECT COUNT(*) FROM saved_videos").use { it.moveToFirst(); assertEquals(1, it.getInt(0)) }
         db.query("SELECT COUNT(*) FROM recent_searches").use { it.moveToFirst(); assertEquals(1, it.getInt(0)) }
+        helper?.close()
+        helper = null
+        context.deleteDatabase(name)
+    }
+
+    @Test
+    fun `migration 10 to 11 gives every rider the overlay as first built`() = runTest {
+        val name = "migration-10-11.db"
+        context.deleteDatabase(name)
+        val db = openV1Database(name)
+        listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+            .forEach { it.migrate(db) }
+        db.execSQL("INSERT INTO profiles (id, name, avatarEmoji, avatarColor, weightKg, ftp) VALUES (1, 'Ed', '🚴', 0, NULL, 200)")
+
+        MIGRATION_10_11.migrate(db)
+
+        db.query("SELECT overlayShowDistance, overlayShowZone, overlayOpacityPercent FROM profiles WHERE id = 1").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals(1, it.getInt(0))
+            assertEquals(1, it.getInt(1))
+            assertEquals(VideoOverlaySettings.DEFAULT_OPACITY_PERCENT, it.getInt(2))
+        }
         helper?.close()
         helper = null
         context.deleteDatabase(name)
