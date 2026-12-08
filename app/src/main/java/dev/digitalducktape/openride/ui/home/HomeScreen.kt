@@ -7,16 +7,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,17 +60,65 @@ import dev.digitalducktape.openride.ui.theme.OpenRideTheme
 
 /** The four sections on Home, in tile order (top row, then bottom row). */
 enum class HomeSection(val eyebrow: String, val title: String, val subtitle: String, val glow: Color) {
-    YouTube("Browse", "YouTube", "Search, save and ride any video", Color(0xFF465AE6)),
-    Scenic("Scenic", "Scenic rides", "Curated routes to ride through", Color(0xFF1E96AA)),
+    YouTube("Browse", "YouTube", "Search, save and ride any video", Color(0xFFE53935)),
+    Scenic("Scenic", "Scenic rides", "Curated routes to ride through", Color(0xFF2FA36B)),
     Spin("Classes", "Spin classes", "Indoor cycling workouts", Color(0xFF8C46DC)),
-    Plex("Media", "Plex", "Your own library, ride recorded", Color(0xFFD23C8C)),
+    Plex("Media", "Plex", "Your own library, ride recorded", Color(0xFFE5A00D)),
 }
 
-private fun HomeSection.icon(): ImageVector = when (this) {
-    HomeSection.YouTube -> Icons.Filled.Search
-    HomeSection.Scenic -> Icons.Filled.Place
-    HomeSection.Spin -> OrIcons.Classes
-    HomeSection.Plex -> Icons.Filled.List
+/**
+ * Each section's own icon, drawn here: original pictures in the colours of the services the
+ * tiles stand for, not their logos (a video screen, mountains, a bike, a film reel). Drawn on a
+ * 24-unit grid inside a disc of the section's colour.
+ */
+@Composable
+private fun SectionGlyph(section: HomeSection, modifier: Modifier = Modifier) {
+    // Amber is too light for a white picture, so Plex's is drawn dark.
+    val ink = if (section == HomeSection.Plex) Color(0xFF1A1A1A) else Color.White
+    Canvas(modifier = modifier) {
+        val u = size.minDimension / 24f
+        fun p(x: Float, y: Float) = Offset(x * u, y * u)
+        val line = Stroke(width = 2f * u, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        when (section) {
+            HomeSection.YouTube -> {
+                drawRoundRect(ink, topLeft = p(2.5f, 4f), size = Size(19f * u, 13f * u), cornerRadius = CornerRadius(2.5f * u), style = line)
+                drawLine(ink, p(12f, 17f), p(12f, 20.5f), strokeWidth = 2f * u, cap = StrokeCap.Round)
+                drawLine(ink, p(8f, 20.5f), p(16f, 20.5f), strokeWidth = 2f * u, cap = StrokeCap.Round)
+                drawPath(Path().apply { moveTo(10f * u, 7.5f * u); lineTo(15f * u, 10.5f * u); lineTo(10f * u, 13.5f * u); close() }, ink)
+            }
+            HomeSection.Scenic -> {
+                drawPath(
+                    Path().apply {
+                        moveTo(1.5f * u, 20f * u); lineTo(8.5f * u, 8f * u); lineTo(12.5f * u, 14.5f * u)
+                        lineTo(16f * u, 10f * u); lineTo(22.5f * u, 20f * u); close()
+                    },
+                    ink,
+                )
+                drawCircle(ink, radius = 2.2f * u, center = p(18.5f, 4.5f))
+            }
+            HomeSection.Spin -> {
+                drawCircle(ink, radius = 4f * u, center = p(6f, 16f), style = line)
+                drawCircle(ink, radius = 4f * u, center = p(18f, 16f), style = line)
+                drawPath(
+                    Path().apply {
+                        moveTo(6f * u, 16f * u); lineTo(10f * u, 9f * u); lineTo(16f * u, 9f * u); lineTo(18f * u, 16f * u)
+                        moveTo(10f * u, 9f * u); lineTo(12.5f * u, 16f * u); lineTo(16f * u, 9f * u)
+                        moveTo(8.5f * u, 6.5f * u); lineTo(11.5f * u, 6.5f * u)
+                        moveTo(16f * u, 9f * u); lineTo(16.5f * u, 5.5f * u); lineTo(19f * u, 5.5f * u)
+                    },
+                    ink,
+                    style = line,
+                )
+            }
+            HomeSection.Plex -> {
+                drawCircle(ink, radius = 8.5f * u, center = p(11f, 11f), style = line)
+                listOf(p(11f, 6.8f), p(15.2f, 11f), p(11f, 15.2f), p(6.8f, 11f)).forEach {
+                    drawCircle(ink, radius = 1.8f * u, center = it)
+                }
+                drawLine(ink, p(11f, 19.5f), p(22f, 19.5f), strokeWidth = 2f * u, cap = StrokeCap.Round)
+            }
+        }
+    }
 }
 
 /**
@@ -159,7 +210,7 @@ fun HomeScreen(
 /**
  * One of the four equal tiles: every tile shares its row's height and half its width. In the
  * stock bike software's style: a hairline-bordered card with a soft glow in the section's own
- * colour rising from its far corner, a white icon disc and tracked label at the top, and the
+ * colour rising from its far corner, an icon disc in that colour and a tracked label at the top, and the
  * title and line under it at the bottom.
  */
 @Composable
@@ -190,10 +241,10 @@ private fun RowScope.SectionTile(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OrSpacing.md)) {
             Box(
-                modifier = Modifier.size(OrSize.TouchMin).clip(CircleShape).background(OrColors.OnBackground),
+                modifier = Modifier.size(OrSize.TouchMin).clip(CircleShape).background(section.glow),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(section.icon(), contentDescription = null, tint = OrColors.Background, modifier = Modifier.size(OrSize.IconInline))
+                SectionGlyph(section, Modifier.size(OrSize.IconInline))
             }
             OrEyebrow(text = section.eyebrow)
         }

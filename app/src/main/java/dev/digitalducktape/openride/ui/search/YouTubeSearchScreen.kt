@@ -53,10 +53,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import dev.digitalducktape.openride.core.content.ContentCategory
+import dev.digitalducktape.openride.core.content.ContentSource
 import dev.digitalducktape.openride.core.content.ResolvedSource
 import dev.digitalducktape.openride.core.search.LengthFilter
 import dev.digitalducktape.openride.core.search.SearchKind
 import dev.digitalducktape.openride.core.search.SearchResult
+import dev.digitalducktape.openride.core.search.VideoType
 import dev.digitalducktape.openride.ui.common.TimeFormat
 import dev.digitalducktape.openride.ui.designsystem.OrColors
 import dev.digitalducktape.openride.ui.designsystem.OrShapes
@@ -78,6 +80,7 @@ private val PanelWidth = 360.dp
 fun YouTubeSearchRoute(
     viewModel: YouTubeSearchViewModel,
     onStartVideoRide: (videoId: String) -> Unit,
+    onOpenSource: (sourceId: Long) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -106,6 +109,9 @@ fun YouTubeSearchRoute(
         onEditKey = { editingKey = true },
         onBack = onBack,
         modifier = modifier,
+        onSavedType = viewModel::selectSavedType,
+        onSetSavedType = viewModel::setSavedType,
+        onOpenSource = onOpenSource,
     )
 
     adding?.let { source ->
@@ -148,8 +154,13 @@ fun YouTubeSearchScreen(
     onEditKey: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onSavedType: (VideoType?) -> Unit = {},
+    onSetSavedType: (String, VideoType) -> Unit = { _, _ -> },
+    onOpenSource: (Long) -> Unit = {},
 ) {
-    val landing = state.kind != SearchKind.Saved && state.status == SearchStatus.Idle
+    // Before a search, Videos shows recent searches and saved videos; Channels and Playlists
+    // show the ones already added.
+    val landing = state.kind == SearchKind.Videos && state.status == SearchStatus.Idle
     Column(modifier = modifier.fillMaxSize().background(OrColors.Background)) {
         OrTopBar(
             title = "YouTube",
@@ -190,10 +201,18 @@ fun YouTubeSearchScreen(
                         OrChip(text = kind.label, selected = state.kind == kind, onClick = { onKind(kind) })
                     }
                 }
-                if (state.kind == SearchKind.Videos && !landing) {
+                if ((state.kind == SearchKind.Videos && !landing) || state.kind == SearchKind.Saved) {
                     Row(horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm)) {
                         LengthFilter.entries.forEach { length ->
                             OrChip(text = length.label, selected = state.length == length, onClick = { onLength(length) })
+                        }
+                    }
+                }
+                if (state.kind == SearchKind.Saved) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm)) {
+                        OrChip(text = "All types", selected = state.savedType == null, onClick = { onSavedType(null) })
+                        VideoType.entries.forEach { type ->
+                            OrChip(text = type.label, selected = state.savedType == type, onClick = { onSavedType(type) })
                         }
                     }
                 }
@@ -205,6 +224,16 @@ fun YouTubeSearchScreen(
                         })
                         state.kind == SearchKind.Saved && state.saved.isEmpty() ->
                             Notice("Nothing saved yet. Tap the heart on a video to save it here.")
+                        state.kind == SearchKind.Saved && state.shown.isEmpty() ->
+                            Notice("No saved videos match these filters.")
+                        state.showingLibrary && state.shown.isEmpty() -> Notice(
+                            if (state.kind == SearchKind.Channels) {
+                                "Channels you add show up here. Search for one to add it."
+                            } else {
+                                "Playlists you add show up here. Search for one to add it."
+                            },
+                        )
+                        state.showingLibrary -> ResultGrid(state, onSelect)
                         state.kind != SearchKind.Saved && state.status == SearchStatus.Loading ->
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { OrSpinner() }
                         state.kind != SearchKind.Saved && state.status is SearchStatus.Failed -> Column(
@@ -222,10 +251,13 @@ fun YouTubeSearchScreen(
                 PreviewPanel(
                     result = result,
                     saved = result.id in state.savedIds,
+                    savedType = state.savedTypeOf(result.id),
                     source = sourceFor(result),
-                    sourceAdded = sourceFor(result)?.youtubeId in state.sourceIds,
+                    added = state.sourceOf(result),
                     onStart = onStart,
                     onToggleSaved = onToggleSaved,
+                    onSetSavedType = { type -> onSetSavedType(result.id, type) },
+                    onOpenSource = onOpenSource,
                     onAdd = onAdd,
                     modifier = Modifier.width(PanelWidth).fillMaxHeight(),
                 )
@@ -400,10 +432,13 @@ private fun badge(result: SearchResult): String? = when (result) {
 private fun PreviewPanel(
     result: SearchResult,
     saved: Boolean,
+    savedType: VideoType?,
     source: ResolvedSource?,
-    sourceAdded: Boolean,
+    added: ContentSource?,
     onStart: (SearchResult.VideoResult) -> Unit,
     onToggleSaved: (SearchResult.VideoResult) -> Unit,
+    onSetSavedType: (VideoType) -> Unit,
+    onOpenSource: (Long) -> Unit,
     onAdd: (ResolvedSource) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -421,6 +456,22 @@ private fun PreviewPanel(
             modifier = Modifier.padding(top = OrSpacing.xs),
         )
         Text(text = subtitle(result), style = OrType.Caption, color = OrColors.OnSurfaceMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (savedType != null) {
+            // Saved videos start with a guessed type; two equal rows of two let the rider fix it.
+            OrEyebrow(text = "Type", modifier = Modifier.padding(top = OrSpacing.sm))
+            VideoType.entries.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm)) {
+                    pair.forEach { type ->
+                        OrChip(
+                            text = type.label,
+                            selected = savedType == type,
+                            onClick = { onSetSavedType(type) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
         Spacer(Modifier.weight(1f))
         if (result is SearchResult.VideoResult) {
             OrAccentButton(text = "Start ride", onClick = { onStart(result) }, modifier = Modifier.fillMaxWidth())
@@ -431,14 +482,17 @@ private fun PreviewPanel(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (source != null) {
-            val what = if (result is SearchResult.PlaylistResult) "playlist" else "channel"
-            OrSecondaryButton(
-                text = if (sourceAdded) "${what.replaceFirstChar { it.uppercase() }} added" else "Add $what",
-                enabled = !sourceAdded,
-                onClick = { onAdd(source) },
-                modifier = Modifier.fillMaxWidth(),
-            )
+        val what = if (result is SearchResult.PlaylistResult) "playlist" else "channel"
+        if (added != null) {
+            // Already in the shared list: open its videos (the channel page Classes uses). The
+            // main action for a channel or playlist; secondary under a video's Start ride.
+            if (result is SearchResult.VideoResult) {
+                OrSecondaryButton(text = "Open $what", onClick = { onOpenSource(added.id) }, modifier = Modifier.fillMaxWidth())
+            } else {
+                OrAccentButton(text = "Open $what", onClick = { onOpenSource(added.id) }, modifier = Modifier.fillMaxWidth())
+            }
+        } else if (source != null) {
+            OrSecondaryButton(text = "Add $what", onClick = { onAdd(source) }, modifier = Modifier.fillMaxWidth())
         }
     }
 }

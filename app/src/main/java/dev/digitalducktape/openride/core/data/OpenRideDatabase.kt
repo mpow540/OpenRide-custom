@@ -11,7 +11,7 @@ import dev.digitalducktape.openride.core.content.ContentSourceDao
         Profile::class, Ride::class, RideSample::class, ContentSource::class, GameResult::class,
         SavedVideo::class, RecentSearch::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = true,
 )
 abstract class OpenRideDatabase : RoomDatabase() {
@@ -173,5 +173,12 @@ val MIGRATION_10_11 = object : androidx.room.migration.Migration(10, 11) {
         db.execSQL("ALTER TABLE profiles ADD COLUMN overlayShowDistance INTEGER NOT NULL DEFAULT 1")
         db.execSQL("ALTER TABLE profiles ADD COLUMN overlayShowZone INTEGER NOT NULL DEFAULT 1")
         db.execSQL("ALTER TABLE profiles ADD COLUMN overlayOpacityPercent INTEGER NOT NULL DEFAULT 42")
+    }
+}
+
+/** Schema 12: a type on each saved video (Scenic, Spin class, Music or Other) to filter by. */
+val MIGRATION_11_12 = object : androidx.room.migration.Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE saved_videos ADD COLUMN type TEXT NOT NULL DEFAULT 'SPIN'")
     }
 }

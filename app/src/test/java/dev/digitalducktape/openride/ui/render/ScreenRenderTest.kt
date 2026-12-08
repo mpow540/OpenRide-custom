@@ -15,6 +15,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.digitalducktape.openride.core.content.ContentCategory
+import dev.digitalducktape.openride.core.content.ContentSource
+import dev.digitalducktape.openride.core.content.ContentSourceType
 import dev.digitalducktape.openride.core.data.Profile
 import dev.digitalducktape.openride.core.data.SavedVideo
 import dev.digitalducktape.openride.core.data.ThemeMode
@@ -165,6 +168,30 @@ class ScreenRenderTest {
             ),
             selectedId = "v1",
             saved = saved,
+        ),
+    ))
+
+    @Test fun search_saved() = shot("08_search_saved", searchScreen(
+        YouTubeSearchUiState(
+            kind = SearchKind.Saved,
+            saved = listOf(
+                SavedVideo(1, "s1", "Sunrise mountain pass", "", "Scenic Miles", null, 48 * 60 + 5, 3, type = "SCENIC"),
+                SavedVideo(1, "s2", "Tempo builder ride", "", "Watt Works", null, 30 * 60, 2, type = "SPIN"),
+                SavedVideo(1, "s3", "80s power hour", "", "Spin Loft", null, 62 * 60, 1, type = "MUSIC"),
+            ),
+            selectedId = "s1",
+        ),
+    ))
+
+    @Test fun search_channels() = shot("09_search_channels", searchScreen(
+        YouTubeSearchUiState(
+            kind = SearchKind.Channels,
+            sources = listOf(
+                ContentSource(sourceType = ContentSourceType.CHANNEL, youtubeId = "UC1", displayName = "Bike the World", category = ContentCategory.Scenic, builtIn = true, position = 0),
+                ContentSource(sourceType = ContentSourceType.CHANNEL, youtubeId = "UC2", displayName = "Kaleigh Cohen Cycling", category = ContentCategory.Workout, builtIn = true, position = 1),
+                ContentSource(sourceType = ContentSourceType.CHANNEL, youtubeId = "UC3", displayName = "GCN Training", category = ContentCategory.Workout, builtIn = true, position = 2),
+            ),
+            selectedId = "UC2",
         ),
     ))
 

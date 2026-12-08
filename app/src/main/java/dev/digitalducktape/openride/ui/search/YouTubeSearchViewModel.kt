@@ -3,6 +3,7 @@ package dev.digitalducktape.openride.ui.search
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.digitalducktape.openride.core.content.ContentCategory
+import dev.digitalducktape.openride.core.content.ContentSource
 import dev.digitalducktape.openride.core.content.ContentSourceRepository
 import dev.digitalducktape.openride.core.content.ContentSourceType
 import dev.digitalducktape.openride.core.content.ResolvedSource
@@ -18,6 +19,7 @@ import dev.digitalducktape.openride.core.search.SearchKeySettings
 import dev.digitalducktape.openride.core.search.SearchKind
 import dev.digitalducktape.openride.core.search.SearchResult
 import dev.digitalducktape.openride.core.search.SearchRules
+import dev.digitalducktape.openride.core.search.VideoType
 import dev.digitalducktape.openride.core.search.YouTubeSearchRepository
 import dev.digitalducktape.openride.core.telemetry.RideEntry
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,18 +55,55 @@ data class YouTubeSearchUiState(
     val selectedId: String? = null,
     val recents: List<String> = emptyList(),
     val saved: List<SavedVideo> = emptyList(),
-    /** YouTube ids already in the shared content sources, so "Add" can read "Added". */
-    val sourceIds: Set<String> = emptySet(),
+    /** The shared content sources, so "Add" can read "Added" and Channels/Playlists can list them. */
+    val sources: List<ContentSource> = emptyList(),
+    /** The Saved list's type filter; null shows every type. */
+    val savedType: VideoType? = null,
     val hasApiKey: Boolean = false,
 ) {
     val savedIds: Set<String> get() = saved.mapTo(HashSet()) { it.videoId }
 
-    /** What the grid shows: the rider's saved videos on [SearchKind.Saved], else the search results. */
+    val sourceIds: Set<String> get() = sources.mapTo(HashSet()) { it.youtubeId }
+
+    /** Channels and Playlists with nothing searched show the rider's own added ones. */
+    val showingLibrary: Boolean
+        get() = submittedQuery == null && (kind == SearchKind.Channels || kind == SearchKind.Playlists)
+
+    /**
+     * What the grid shows: the rider's saved videos (filtered by length and type) on
+     * [SearchKind.Saved], the added channels or playlists when nothing is searched, else the
+     * search results.
+     */
     val shown: List<SearchResult>
-        get() = if (kind == SearchKind.Saved) saved.map { it.toResult() } else (status as? SearchStatus.Results)?.results.orEmpty()
+        get() = when {
+            kind == SearchKind.Saved -> saved
+                .filter { savedType == null || VideoType.fromStored(it.type) == savedType }
+                .filter { length == LengthFilter.Any || (it.durationSec != null && length.matches(it.durationSec)) }
+                .map { it.toResult() }
+            showingLibrary -> sources
+                .filter { !it.hidden && it.sourceType == if (kind == SearchKind.Channels) ContentSourceType.CHANNEL else ContentSourceType.PLAYLIST }
+                .map {
+                    if (it.sourceType == ContentSourceType.CHANNEL) {
+                        SearchResult.ChannelResult(it.youtubeId, it.displayName, "", categoryLabel(it.category))
+                    } else {
+                        SearchResult.PlaylistResult(it.youtubeId, it.displayName, "", categoryLabel(it.category), null)
+                    }
+                }
+            else -> (status as? SearchStatus.Results)?.results.orEmpty()
+        }
+
+    /** The added source behind a result, if it has been added. */
+    fun sourceOf(result: SearchResult): ContentSource? = sources.firstOrNull { it.youtubeId == when (result) {
+        is SearchResult.VideoResult -> result.channelId
+        else -> result.id
+    } }
+
+    fun savedTypeOf(videoId: String): VideoType? = saved.firstOrNull { it.videoId == videoId }?.let { VideoType.fromStored(it.type) }
 
     val selected: SearchResult? get() = shown.firstOrNull { it.id == selectedId }
 }
+
+internal fun categoryLabel(category: ContentCategory) = if (category == ContentCategory.Scenic) "In Scenic rides" else "In Spin classes"
 
 internal fun SavedVideo.toResult() = SearchResult.VideoResult(
     id = videoId,
@@ -114,7 +153,7 @@ class YouTubeSearchViewModel(
             .onEach { recents -> _uiState.update { it.copy(recents = recents.map(RecentSearch::query)) } }
             .launchIn(viewModelScope)
         sourceRepository.observeAll()
-            .onEach { sources -> _uiState.update { it.copy(sourceIds = sources.mapTo(HashSet()) { s -> s.youtubeId }) } }
+            .onEach { sources -> _uiState.update { it.copy(sources = sources) } }
             .launchIn(viewModelScope)
         keySettings.apiKey
             .onEach { key -> _uiState.update { it.copy(hasApiKey = !key.isNullOrBlank()) } }
@@ -145,7 +184,16 @@ class YouTubeSearchViewModel(
 
     fun selectLength(length: LengthFilter) {
         _uiState.update { it.copy(length = length, selectedId = null) }
-        run()
+        if (_uiState.value.kind != SearchKind.Saved) run()
+    }
+
+    /** The Saved list's type filter; null for every type. */
+    fun selectSavedType(type: VideoType?) = _uiState.update { it.copy(savedType = type, selectedId = null) }
+
+    /** Changes a saved video's type (it starts as a guess). */
+    fun setSavedType(videoId: String, type: VideoType) {
+        val profileId = activeProfileHolder.activeProfileId.value ?: return
+        viewModelScope.launch { savedVideoDao.setType(profileId, videoId, type.stored) }
     }
 
     fun select(id: String?) = _uiState.update { it.copy(selectedId = id) }
@@ -178,10 +226,20 @@ class YouTubeSearchViewModel(
                         channelId = video.channelId,
                         durationSec = video.durationSec.takeIf { it > 0 },
                         savedEpochMs = now(),
+                        type = guessType(video).stored,
                     ),
                 )
             }
         }
+    }
+
+    /**
+     * A first guess at a saved video's type: Scenic or Spin class from its channel's list when
+     * the channel has been added, otherwise Spin class. The rider can change it.
+     */
+    private fun guessType(video: SearchResult.VideoResult): VideoType {
+        val source = _uiState.value.sources.firstOrNull { it.youtubeId == video.channelId } ?: return VideoType.Spin
+        return if (source.category == ContentCategory.Scenic) VideoType.Scenic else VideoType.Spin
     }
 
     /** The source a result would add: a video's channel, a channel, or a playlist. */

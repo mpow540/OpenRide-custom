@@ -1,5 +1,18 @@
 package dev.digitalducktape.openride.core.search
 
+/** What kind of ride a saved video is, for filtering the rider's saved list. */
+enum class VideoType(val stored: String, val label: String) {
+    Scenic("SCENIC", "Scenic"),
+    Spin("SPIN", "Spin class"),
+    Music("MUSIC", "Music"),
+    Other("OTHER", "Other"),
+    ;
+
+    companion object {
+        fun fromStored(value: String?): VideoType = entries.firstOrNull { it.stored == value } ?: Spin
+    }
+}
+
 /** What a search looks for; [Saved] is the rider's own list, not a YouTube search. */
 enum class SearchKind(val label: String) {
     Videos("Videos"),

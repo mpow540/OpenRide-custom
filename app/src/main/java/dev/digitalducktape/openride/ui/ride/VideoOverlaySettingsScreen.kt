@@ -67,7 +67,7 @@ fun VideoOverlaySettingsScreen(
     var dragging by remember { mutableStateOf<Float?>(null) }
     val opacityPercent = dragging?.roundToInt() ?: settings.opacityPercent
     val shown = settings.copy(opacityPercent = opacityPercent)
-    var previewExpanded by remember { mutableStateOf(true) }
+    var previewExpanded by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize().background(OrColors.Background)) {
         OrTopBar(
@@ -129,7 +129,7 @@ fun VideoOverlaySettingsScreen(
                     }
                 }
                 Text(
-                    text = "Every ride starts on the full panel. Tap its chevron for the slim bar.",
+                    text = "Every ride starts on the slim bar. Tap it for the full panel.",
                     style = OrType.Caption,
                     color = OrColors.OnSurfaceMuted,
                     modifier = Modifier.padding(horizontal = OrSpacing.md),

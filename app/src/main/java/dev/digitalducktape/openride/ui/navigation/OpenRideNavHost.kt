@@ -225,6 +225,7 @@ fun OpenRideNavHost(appContainer: AppContainer) {
             YouTubeSearchRoute(
                 viewModel = viewModel,
                 onStartVideoRide = { videoId -> navController.navigate(Destinations.videoRide(videoId)) },
+                onOpenSource = { sourceId -> navController.navigate(Destinations.creator(sourceId)) },
                 onBack = { navController.popBackStack() },
             )
         }

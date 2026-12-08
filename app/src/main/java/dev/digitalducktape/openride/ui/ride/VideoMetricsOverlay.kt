@@ -56,7 +56,7 @@ private val SlimItemHeight = 70.dp
 /**
  * The metrics over a video ride: a wide, see-through panel centred near the bottom, and a
  * [SlimBar] with the same numbers in one low row to tuck it down to. Every ride starts on the
- * full panel; tapping the chevron (panel) or the bar switches between the two.
+ * slim bar; tapping the chevron (panel) or the bar switches between the two.
  *
  * The panel has the output as one big number in the middle, with its running average and best to
  * either side, the power-zone bar beneath it (hidden while the rider has no FTP), and cadence and

@@ -363,7 +363,7 @@ class DatabaseMigrationTest {
     }
 
     @Test
-    fun `a version-1 database migrates to the schema Room expects at version 11`() = runTest {
+    fun `a version-1 database migrates to the schema Room expects at version 12`() = runTest {
         val name = "migration-chain-test.db"
         context.deleteDatabase(name)
         openV1Database(name).execSQL(
@@ -376,7 +376,7 @@ class DatabaseMigrationTest {
         // Room validates every table against its entities on open, so a migration that misses
         // a column, an index or a foreign key fails here.
         val room = Room.databaseBuilder(context, OpenRideDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
             .allowMainThreadQueries()
             .build()
         try {
@@ -413,7 +413,7 @@ class DatabaseMigrationTest {
         helper = null
 
         val room = Room.databaseBuilder(context, OpenRideDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
             .allowMainThreadQueries()
             .build()
         try {
@@ -489,6 +489,32 @@ class DatabaseMigrationTest {
             assertEquals(1, it.getInt(0))
             assertEquals(1, it.getInt(1))
             assertEquals(VideoOverlaySettings.DEFAULT_OPACITY_PERCENT, it.getInt(2))
+        }
+        helper?.close()
+        helper = null
+        context.deleteDatabase(name)
+    }
+
+    @Test
+    fun `migration 11 to 12 types existing saved videos as spin classes`() = runTest {
+        val name = "migration-11-12.db"
+        context.deleteDatabase(name)
+        val db = openV1Database(name)
+        listOf(
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
+            MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
+        ).forEach { it.migrate(db) }
+        db.execSQL("INSERT INTO profiles (id, name, avatarEmoji, avatarColor, weightKg, ftp) VALUES (1, 'Ed', '🚴', 0, NULL, 200)")
+        db.execSQL(
+            "INSERT INTO saved_videos (profileId, videoId, title, thumbnailUrl, channelName, channelId, durationSec, savedEpochMs) " +
+                "VALUES (1, 'abc', 'Climb', 'u', 'Ch', NULL, 2700, 5)",
+        )
+
+        MIGRATION_11_12.migrate(db)
+
+        db.query("SELECT type FROM saved_videos WHERE videoId = 'abc'").use {
+            assertEquals(true, it.moveToFirst())
+            assertEquals("SPIN", it.getString(0))
         }
         helper?.close()
         helper = null

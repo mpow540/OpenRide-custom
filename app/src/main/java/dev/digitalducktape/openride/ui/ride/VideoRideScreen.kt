@@ -110,8 +110,8 @@ fun VideoRideScreen(
     // paused or the end-ride question is open.
     var controlsVisible by remember { mutableStateOf(true) }
     var controlsShownAt by remember { mutableStateOf(0L) }
-    // The metrics panel is full by default; the rider can tuck it down to a watts-only strip.
-    var metricsExpanded by rememberSaveable { mutableStateOf(true) }
+    // Rides start on the slim bar, the rider's favourite; the full panel is a tap away.
+    var metricsExpanded by rememberSaveable { mutableStateOf(false) }
     var showEndConfirmation by remember { mutableStateOf(false) }
     // A class started over the rider's own music starts muted: they chose the music first
     // (rider, 2026-11-12). Asked once, as the screen opens, before the class makes any sound.

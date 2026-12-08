@@ -1,5 +1,6 @@
 package dev.digitalducktape.openride.core.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -35,6 +36,8 @@ data class SavedVideo(
     val channelId: String?,
     val durationSec: Int?,
     val savedEpochMs: Long,
+    /** A [dev.digitalducktape.openride.core.search.VideoType] name; added in schema 12 ([MIGRATION_11_12]). */
+    @ColumnInfo(defaultValue = "SPIN") val type: String = "SPIN",
 )
 
 /**
@@ -69,6 +72,9 @@ interface SavedVideoDao {
 
     @Query("DELETE FROM saved_videos WHERE profileId = :profileId AND videoId = :videoId")
     suspend fun delete(profileId: Long, videoId: String)
+
+    @Query("UPDATE saved_videos SET type = :type WHERE profileId = :profileId AND videoId = :videoId")
+    suspend fun setType(profileId: Long, videoId: String, type: String)
 }
 
 @Dao
