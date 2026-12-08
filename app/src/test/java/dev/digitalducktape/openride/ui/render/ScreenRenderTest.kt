@@ -1,6 +1,8 @@
 package dev.digitalducktape.openride.ui.render
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,10 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.digitalducktape.openride.core.data.Profile
 import dev.digitalducktape.openride.core.data.SavedVideo
@@ -58,7 +57,7 @@ import java.io.File
 class ScreenRenderTest {
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val rider = Profile(id = 1, name = "Matt", avatarEmoji = "🚴", avatarColor = 0xFFC6F24E.toInt(), weightKg = null, ftp = 210)
 
@@ -74,7 +73,11 @@ class ScreenRenderTest {
     private fun shot(name: String, content: @Composable () -> Unit) {
         compose.setContent(content)
         compose.waitForIdle()
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        // captureToImage waits on PixelCopy, which never completes under Robolectric; drawing
+        // the window's view into a bitmap (as screenshot libraries do) renders the same pixels.
+        val view = compose.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
         val dir = File("build/screenshots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
