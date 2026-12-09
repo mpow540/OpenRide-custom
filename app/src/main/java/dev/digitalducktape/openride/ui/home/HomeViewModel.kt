@@ -42,8 +42,15 @@ class HomeViewModel(
      * while Home is off-screen (or the games activity is in front) but survives a rotation-length
      * gap without restarting.
      */
-    val uiState: StateFlow<HomeUiState> = combine(activeProfile, goal) { profile, goal ->
-        HomeUiState(profile = profile, goal = goal)
+    val uiState: StateFlow<HomeUiState> = combine(
+        activeProfile,
+        goal,
+        rideSessionManager.state,
+        rideSessionManager.elapsedSec,
+    ) { profile, goal, state, elapsed ->
+        val underway = state == dev.digitalducktape.openride.core.ride.RideSessionState.Active ||
+            state == dev.digitalducktape.openride.core.ride.RideSessionState.Paused
+        HomeUiState(profile = profile, goal = goal, rideElapsedSec = if (underway) elapsed else null)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -58,6 +65,12 @@ class HomeViewModel(
      * [RideSessionManager.start] is itself synchronous and a no-op unless the session is
      * currently idle, so this can be called directly from a click handler.
      */
+    /** True while a ride is Active or Paused: Home then offers "Continue ride" instead of starting one. */
+    fun rideUnderway(): Boolean = rideSessionManager.state.value.let {
+        it == dev.digitalducktape.openride.core.ride.RideSessionState.Active ||
+            it == dev.digitalducktape.openride.core.ride.RideSessionState.Paused
+    }
+
     fun startQuickRide(): Boolean {
         val profileId = activeProfileHolder.activeProfileId.value ?: return false
         rideSessionManager.start(profileId, entry = RideEntry.HOME_QUICK_START, route = routeLoaded())

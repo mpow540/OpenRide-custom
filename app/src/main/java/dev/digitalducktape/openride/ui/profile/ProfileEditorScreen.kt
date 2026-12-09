@@ -248,7 +248,7 @@ private fun AvatarTile(
             ProfileAvatar(
                 photoPath = uiState.avatarPhotoPath,
                 color = Color(uiState.avatarColor),
-                emoji = uiState.avatarEmoji,
+                emoji = dev.digitalducktape.openride.ui.common.initialOf(uiState.name),
                 size = 120.dp,
                 emojiSize = 48.sp,
             )
@@ -282,23 +282,6 @@ private fun AvatarTile(
                     onClick = { onColorSelected(colorInt) },
                     contentDescription = ProfileEditorLabels.colorDescription(index, AvatarOptions.colors.size),
                 )
-            }
-        }
-
-        OrEyebrow(text = "Icon", modifier = Modifier.padding(top = OrSpacing.lg))
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm + OrSpacing.xs),
-            modifier = Modifier.padding(top = OrSpacing.sm),
-        ) {
-            AvatarOptions.emojis.forEach { emoji ->
-                OrSwatch(
-                    selected = uiState.avatarEmoji == emoji,
-                    color = OrColors.SurfaceRaised,
-                    onClick = { onEmojiSelected(emoji) },
-                    contentDescription = ProfileEditorLabels.emojiDescription(emoji),
-                ) {
-                    Text(text = emoji, fontSize = 22.sp)
-                }
             }
         }
     }

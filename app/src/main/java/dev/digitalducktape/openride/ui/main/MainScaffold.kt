@@ -56,7 +56,8 @@ import dev.digitalducktape.openride.ui.history.HistoryViewModel
 import dev.digitalducktape.openride.ui.home.HomeRoute
 import dev.digitalducktape.openride.ui.home.HomeSection
 import dev.digitalducktape.openride.ui.home.HomeViewModel
-import dev.digitalducktape.openride.ui.home.PlexLauncher
+import dev.digitalducktape.openride.ui.home.StreamingLauncher
+import dev.digitalducktape.openride.ui.home.StreamingPicker
 import dev.digitalducktape.openride.ui.navigation.Destinations
 import dev.digitalducktape.openride.ui.navigation.MainTabs
 import dev.digitalducktape.openride.ui.profile.ProfileTabScreen
@@ -212,6 +213,7 @@ fun MainScaffold(
             onDismissUpdate = { appContainer.dismissUpdateBanner() },
         )
         ReportScreenViews(innerNavController, appContainer.telemetry, appContainer.screenViewGate)
+        var showStreamingPicker by remember { mutableStateOf(false) }
         NavHost(
             navController = innerNavController,
             startDestination = TopLevelDestination.Start.route,
@@ -224,6 +226,19 @@ fun MainScaffold(
             popExitTransition = { ExitTransition.None },
         ) {
             composable(MainTabs.Home) {
+                if (showStreamingPicker) {
+                    StreamingPicker(
+                        apps = remember { StreamingLauncher.installed(context) },
+                        onDismiss = { showStreamingPicker = false },
+                        onPick = { app ->
+                            showStreamingPicker = false
+                            if (homeViewModel.rideUnderway() || homeViewModel.startQuickRide()) {
+                                outerNavController.navigate(Destinations.InRide)
+                                StreamingLauncher.launch(context, app)
+                            }
+                        },
+                    )
+                }
                 HomeRoute(
                     viewModel = homeViewModel,
                     onQuickStart = { outerNavController.navigate(Destinations.InRide) },
@@ -240,20 +255,9 @@ fun MainScaffold(
                                 classesViewModel.setCategory(CategoryFilter.Workout)
                                 navigateToTab(MainTabs.Classes)
                             }
-                            // Start a ride, then open Plex: the ride keeps recording while Plex
-                            // is in front (the floating-metrics service, #100).
-                            HomeSection.Plex -> when {
-                                !PlexLauncher.isInstalled(context) -> Toast.makeText(
-                                    context,
-                                    "Plex isn't installed on this bike. Install it with OpenPelo.",
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                                homeViewModel.startQuickRide() -> {
-                                    outerNavController.navigate(Destinations.InRide)
-                                    PlexLauncher.launch(context)
-                                }
-                                else -> Unit
-                            }
+                            // Pick a streaming app; the ride keeps recording while it is in front
+                            // (the floating-metrics service, #100).
+                            HomeSection.Plex -> showStreamingPicker = true
                         }
                     },
                 )
@@ -283,6 +287,8 @@ fun MainScaffold(
                     activeProfile = activeProfile,
                     rideOverlaySettings = appContainer.rideOverlaySettings,
                     unitsSettings = appContainer.unitsSettings,
+                    dashboardStore = appContainer.dashboardStore,
+                    dashboardApi = appContainer.dashboardApi,
                     onOverlaySwitched = { on ->
                         appContainer.telemetry.trackSafely { OverlaySetting(if (on) OnOff.ON else OnOff.OFF) }
                     },

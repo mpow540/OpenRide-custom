@@ -22,7 +22,7 @@ import java.io.File
  * The rider's circular avatar, used everywhere one appears (profile select, home header,
  * profile tab, the editor's preview): the camera photo when one is set (already
  * center-cropped square by AvatarPhotoStore, clipped to a circle here), otherwise the
- * emoji on its color disc. `null` [profile] renders the neutral "no rider" placeholder.
+ * rider's first letter on their color disc. `null` [profile] renders the neutral "no rider" placeholder.
  */
 @Composable
 fun ProfileAvatar(
@@ -33,8 +33,8 @@ fun ProfileAvatar(
 ) {
     ProfileAvatar(
         photoPath = profile?.avatarPhotoPath,
-        color = profile?.let { Color(it.avatarColor) } ?: OrColors.SurfaceRaised,
-        emoji = profile?.avatarEmoji ?: "👤",
+        color = profile?.let { Color(dev.digitalducktape.openride.ui.designsystem.RiderColors.normalize(it.avatarColor)) } ?: OrColors.SurfaceRaised,
+        emoji = profile?.let { initialOf(it.name) } ?: "?",
         size = size,
         emojiSize = emojiSize,
         modifier = modifier,
@@ -66,7 +66,15 @@ fun ProfileAvatar(
             modifier = circle.background(color),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = emoji, fontSize = emojiSize)
+            Text(
+                text = emoji,
+                fontSize = emojiSize,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = OrColors.OnAccent,
+            )
         }
     }
 }
+
+/** The first letter of a rider's name, upper-cased: what their circle shows. */
+fun initialOf(name: String): String = name.trim().firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "?"

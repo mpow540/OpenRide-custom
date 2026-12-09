@@ -2,6 +2,8 @@ package dev.digitalducktape.openride.ui.designsystem.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +40,12 @@ fun OrTopBar(
             .padding(horizontal = OrSpacing.ScreenGutter),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(dev.digitalducktape.openride.R.drawable.rogue_icon),
+            contentDescription = null,
+            modifier = Modifier.size(36.dp),
+        )
+        Spacer(Modifier.width(OrSpacing.md))
         OrLabel(text = title, style = OrType.ScreenTitle, color = OrColors.OnBackground)
         Spacer(Modifier.weight(1f))
         Row(

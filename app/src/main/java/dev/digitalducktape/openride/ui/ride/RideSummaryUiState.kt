@@ -19,6 +19,10 @@ data class RideSummaryUiState(
     /** Suggested FTP in watts, or `null` for a ride under 20 minutes. */
     val suggestedFtp: Int? = null,
     val ftpApplied: Boolean = false,
+    /** "Send to dashboard" is waiting on the dashboard (Sending) or has gone through (Sent). */
+    val dashboard: DashboardSend = DashboardSend.Idle,
+    /** Why the last send failed, or an "Uploaded to dashboard" note after an automatic one. */
+    val dashboardNote: String? = null,
 ) {
     /** The tabs to offer: heart rate only when the ride recorded any. */
     val metrics: List<RideMetric> get() = RideMetric.available(samples)
@@ -40,3 +44,6 @@ data class RideSummaryUiState(
             RideMetricStats.stats(metric, ride, samples).map { OrStatValue(it.label, it.value, it.unit) }
     }
 }
+
+/** Where a ride's trip to the rider's dashboard stands. */
+enum class DashboardSend { Idle, Sending, Sent }

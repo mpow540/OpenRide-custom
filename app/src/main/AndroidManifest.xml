@@ -73,7 +73,15 @@
         <intent>
             <action android:name="android.media.browse.MediaBrowserService" />
         </intent>
-        <!-- The Plex tile on Home opens the Plex app, so it has to be able to see it. -->
+        <!-- The Streaming tile on Home lists the streaming apps installed, so it has to see them. -->
+        <package android:name="com.netflix.mediaclient" />
+        <package android:name="com.amazon.avod.thirdpartyclient" />
+        <package android:name="com.disney.disneyplus" />
+        <package android:name="com.hulu.plus" />
+        <package android:name="com.google.android.youtube.tv" />
+        <package android:name="com.wbd.stream" />
+        <package android:name="com.apple.atve.androidtv.appletv" />
+        <package android:name="com.peacocktv.peacockandroid" />
         <package android:name="com.plexapp.android" />
     </queries>
 

@@ -348,12 +348,15 @@ fun OpenRideNavHost(appContainer: AppContainer) {
                         appContainer.rideSessionManager,
                         rideId,
                         appContainer.telemetry,
+                        appContainer.dashboardUploader,
+                        appContainer.dashboardStore,
                     )
                 },
             )
             RideSummaryRoute(
                 viewModel = viewModel,
                 onDismiss = { navController.popBackStack() },
+                signInApi = appContainer.dashboardApi,
             )
         }
     }

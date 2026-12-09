@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import dev.digitalducktape.openride.ui.profile.DashboardSignInDialog
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +57,7 @@ import kotlinx.coroutines.launch
 fun RideSummaryRoute(
     viewModel: RideSummaryViewModel,
     onDismiss: () -> Unit,
+    signInApi: dev.digitalducktape.openride.core.dashboard.DashboardApi,
     modifier: Modifier = Modifier,
 ) {
     val ride by viewModel.ride.collectAsStateWithLifecycle()
@@ -64,6 +66,9 @@ fun RideSummaryRoute(
     val ftpApplied by viewModel.ftpApplied.collectAsStateWithLifecycle()
     val gameBadge by viewModel.gameBadge.collectAsStateWithLifecycle()
     val gameResults by viewModel.gameResults.collectAsStateWithLifecycle()
+    val dashboard by viewModel.dashboard.collectAsStateWithLifecycle()
+    val dashboardNote by viewModel.dashboardNote.collectAsStateWithLifecycle()
+    var showSignIn by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var confirmDelete by remember { mutableStateOf(false) }
@@ -71,7 +76,7 @@ fun RideSummaryRoute(
     LaunchedEffect(Unit) { viewModel.load() }
 
     RideSummaryScreen(
-        uiState = RideSummaryUiState(ride, samples, gameBadge, gameResults, suggestedFtp, ftpApplied),
+        uiState = RideSummaryUiState(ride, samples, gameBadge, gameResults, suggestedFtp, ftpApplied, dashboard, dashboardNote),
         onExportTcx = {
             val id = ride?.id
             viewModel.tcxContent()?.let { tcx ->
@@ -84,12 +89,33 @@ fun RideSummaryRoute(
         },
         onApplyFtp = { scope.launch { viewModel.applySuggestedFtp() } },
         onDelete = { confirmDelete = true },
+        onSendToDashboard = {
+            scope.launch {
+                if (viewModel.needsDashboardSignIn()) showSignIn = true else viewModel.sendToDashboard()
+            }
+        },
         onDone = {
-            viewModel.dismiss()
-            onDismiss()
+            scope.launch {
+                viewModel.save()
+                onDismiss()
+            }
         },
         modifier = modifier,
     )
+
+    if (showSignIn) {
+        DashboardSignInDialog(
+            api = signInApi,
+            onDismiss = { showSignIn = false },
+            onSignedIn = { login ->
+                scope.launch {
+                    viewModel.saveDashboardLogin(login)
+                    showSignIn = false
+                    viewModel.sendToDashboard()
+                }
+            },
+        )
+    }
 
     if (confirmDelete) {
         OrConfirmDialog(
@@ -124,6 +150,7 @@ fun RideSummaryScreen(
     onApplyFtp: () -> Unit,
     onDelete: () -> Unit,
     onDone: () -> Unit,
+    onSendToDashboard: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var selectedMetric by remember { mutableStateOf(RideMetric.Output) }
@@ -146,14 +173,23 @@ fun RideSummaryScreen(
                     OrLabel(text = "Ride complete", style = OrType.ScreenTitle, color = OrColors.OnBackground)
                     uiState.gameBadge?.let { GameBadge(it) }
                 }
-                OrLabel(text = RideSummaryUiState.subtitle(current), style = OrType.Body, color = OrColors.OnSurfaceMuted)
+                OrLabel(
+                    text = uiState.dashboardNote ?: RideSummaryUiState.subtitle(current),
+                    style = OrType.Body,
+                    color = OrColors.OnSurfaceMuted,
+                )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(OrSpacing.md), verticalAlignment = Alignment.CenterVertically) {
                 // Apart from Done, at the far end of the row, and behind a confirmation.
                 OrIconButton(icon = OrIcons.Delete, contentDescription = "Delete ride", onClick = onDelete)
                 OrSecondaryButton(text = "Export TCX", onClick = onExportTcx)
                 OrSecondaryButton(text = "Export CSV", onClick = onExportCsv)
-                OrPrimaryButton(text = "Done", onClick = onDone)
+                OrSecondaryButton(
+                    text = if (uiState.dashboard == DashboardSend.Sent) "Sent ✓" else "Send to dashboard",
+                    onClick = onSendToDashboard,
+                    enabled = uiState.dashboard == DashboardSend.Idle,
+                )
+                OrPrimaryButton(text = "Save", onClick = onDone)
             }
         }
 

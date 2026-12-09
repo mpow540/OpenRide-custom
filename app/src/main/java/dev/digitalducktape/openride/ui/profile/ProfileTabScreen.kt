@@ -81,6 +81,9 @@ fun ProfileTabScreen(
     rideOverlaySettings: RideOverlaySettings,
     /** Miles or kilometres for the whole app (#103). */
     unitsSettings: UnitsSettings,
+    /** Each rider's health-dashboard login and auto-upload choice. */
+    dashboardStore: dev.digitalducktape.openride.core.dashboard.DashboardStore,
+    dashboardApi: dev.digitalducktape.openride.core.dashboard.DashboardApi,
     onEditProfile: () -> Unit,
     onRestoreComplete: () -> Unit,
     onManageHeartRateStrap: () -> Unit,
@@ -170,6 +173,7 @@ fun ProfileTabScreen(
     // no setting takes two rows.
     val units by unitsSettings.system.collectAsState()
     var showOverlayInfo by remember { mutableStateOf(false) }
+    var showDashboardSignIn by remember { mutableStateOf(false) }
     val sharing = consent == Consent.Granted
     val pairedStrap = activeProfile?.pairedHrDeviceAddress != null
 
@@ -332,7 +336,53 @@ fun ProfileTabScreen(
                     onClick = { pickHistoryFile.launch("*/*") },
                 )
             }
+
+            OrSettingsGroup(title = "Dashboard", stripe = OrColors.Teal) {
+                val riderId = activeProfile?.id
+                val changes by dashboardStore.changes.collectAsState()
+                val login = remember(changes, riderId) { riderId?.let(dashboardStore::login) ?: dev.digitalducktape.openride.core.dashboard.DashboardLogin() }
+                val auto = remember(changes, riderId) { riderId?.let(dashboardStore::autoUpload) ?: false }
+                OrSettingsRow(
+                    title = "Dashboard account",
+                    value = if (login.signedIn) "Connected · ${login.email.orEmpty()}" else "Not signed in",
+                    valueColor = if (login.signedIn) OrColors.Success else OrColors.OnSurfaceMuted,
+                ) {
+                    if (login.signedIn) {
+                        OrSecondaryButton(text = "Sign out", onClick = { riderId?.let { dashboardStore.setLogin(it, null) } })
+                    } else {
+                        OrSecondaryButton(text = "Sign in", onClick = { showDashboardSignIn = true })
+                    }
+                }
+                OrSettingsDivider()
+                OrSettingsRow(
+                    title = "Upload rides automatically",
+                    value = "Sends each ride when you tap Save",
+                ) {
+                    OrSwitch(
+                        checked = auto,
+                        onCheckedChange = { on ->
+                            if (riderId != null) {
+                                if (on && !login.signedIn) showDashboardSignIn = true
+                                else dashboardStore.setAutoUpload(riderId, on)
+                            }
+                        },
+                        contentDescription = "Upload rides automatically",
+                    )
+                }
+            }
         }
+    }
+
+    if (showDashboardSignIn) {
+        val riderId = activeProfile?.id
+        DashboardSignInDialog(
+            api = dashboardApi,
+            onDismiss = { showDashboardSignIn = false },
+            onSignedIn = { login ->
+                if (riderId != null) dashboardStore.setLogin(riderId, login)
+                showDashboardSignIn = false
+            },
+        )
     }
 
     if (showOverlayInfo) OverlayInfoDialog(onDismiss = { showOverlayInfo = false })

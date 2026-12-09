@@ -37,7 +37,52 @@ class RideSummaryViewModel(
     private val rideSessionManager: RideSessionManager,
     private val rideId: Long,
     private val telemetry: Telemetry = NoOpTelemetry,
+    private val dashboardUploader: dev.digitalducktape.openride.core.dashboard.DashboardUploader? = null,
+    private val dashboardStore: dev.digitalducktape.openride.core.dashboard.DashboardStore? = null,
 ) : ViewModel() {
+    private val _dashboard = MutableStateFlow(DashboardSend.Idle)
+    val dashboard: StateFlow<DashboardSend> = _dashboard.asStateFlow()
+    private val _dashboardNote = MutableStateFlow<String?>(null)
+    val dashboardNote: StateFlow<String?> = _dashboardNote.asStateFlow()
+
+    /** Whether the rider needs to sign in before this ride can be sent. */
+    suspend fun needsDashboardSignIn(): Boolean {
+        val profile = _ride.value?.let { profileRepository.getProfile(it.profileId) } ?: return false
+        return dashboardStore?.login(profile.id)?.signedIn != true
+    }
+
+    /** Sends this ride to the rider's dashboard. Sending again just updates it. */
+    suspend fun sendToDashboard(automatic: Boolean = false): dev.digitalducktape.openride.core.dashboard.UploadResult {
+        val ride = _ride.value ?: return dev.digitalducktape.openride.core.dashboard.UploadResult.Failed("No ride")
+        val uploader = dashboardUploader ?: return dev.digitalducktape.openride.core.dashboard.UploadResult.NotSignedIn
+        val profile = profileRepository.getProfile(ride.profileId)
+            ?: return dev.digitalducktape.openride.core.dashboard.UploadResult.Failed("No rider")
+        _dashboard.value = DashboardSend.Sending
+        val result = uploader.upload(profile, ride, _samples.value)
+        _dashboard.value = if (result is dev.digitalducktape.openride.core.dashboard.UploadResult.Sent) DashboardSend.Sent else DashboardSend.Idle
+        _dashboardNote.value = when (result) {
+            is dev.digitalducktape.openride.core.dashboard.UploadResult.Sent -> if (automatic) "Uploaded to dashboard" else null
+            is dev.digitalducktape.openride.core.dashboard.UploadResult.Failed -> result.message
+            else -> null
+        }
+        return result
+    }
+
+    fun saveDashboardLogin(login: dev.digitalducktape.openride.core.dashboard.DashboardLogin) {
+        _ride.value?.let { dashboardStore?.setLogin(it.profileId, login) }
+    }
+
+    /** Save: the ride is already kept, so this sends it first when the rider has auto-upload on. */
+    suspend fun save() {
+        val ride = _ride.value
+        if (ride != null && _dashboard.value != DashboardSend.Sent &&
+            dashboardStore?.autoUpload(ride.profileId) == true && dashboardStore.login(ride.profileId).signedIn
+        ) {
+            sendToDashboard(automatic = true)
+        }
+        dismiss()
+    }
+
     private val _ride = MutableStateFlow<Ride?>(null)
     val ride: StateFlow<Ride?> = _ride.asStateFlow()
 

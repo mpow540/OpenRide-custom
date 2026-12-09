@@ -63,7 +63,7 @@ enum class HomeSection(val eyebrow: String, val title: String, val subtitle: Str
     YouTube("Browse", "YouTube", "Search, save and ride any video", Color(0xFFE53935)),
     Scenic("Scenic", "Scenic rides", "Curated routes to ride through", Color(0xFF2FA36B)),
     Spin("Classes", "Spin classes", "Indoor cycling workouts", Color(0xFF8C46DC)),
-    Plex("Media", "Plex", "Your own library, ride recorded", Color(0xFFE5A00D)),
+    Plex("MEDIA", "Streaming", "Your streaming services", Color(0xFFDEB873)),
 }
 
 /**
@@ -73,7 +73,7 @@ enum class HomeSection(val eyebrow: String, val title: String, val subtitle: Str
  */
 @Composable
 private fun SectionGlyph(section: HomeSection, modifier: Modifier = Modifier) {
-    // Amber is too light for a white picture, so Plex's is drawn dark.
+    // Gold is too light for a white picture, so the Streaming tile's is drawn dark.
     val ink = if (section == HomeSection.Plex) Color(0xFF1A1A1A) else Color.White
     Canvas(modifier = modifier) {
         val u = size.minDimension / 24f
@@ -111,11 +111,10 @@ private fun SectionGlyph(section: HomeSection, modifier: Modifier = Modifier) {
                 )
             }
             HomeSection.Plex -> {
-                drawCircle(ink, radius = 8.5f * u, center = p(11f, 11f), style = line)
-                listOf(p(11f, 6.8f), p(15.2f, 11f), p(11f, 15.2f), p(6.8f, 11f)).forEach {
-                    drawCircle(ink, radius = 1.8f * u, center = it)
-                }
-                drawLine(ink, p(11f, 19.5f), p(22f, 19.5f), strokeWidth = 2f * u, cap = StrokeCap.Round)
+                // A TV with a play triangle.
+                drawRoundRect(ink, topLeft = p(2.5f, 4f), size = Size(19f * u, 13f * u), cornerRadius = CornerRadius(2.5f * u), style = line)
+                drawLine(ink, p(8f, 20.5f), p(16f, 20.5f), strokeWidth = 2f * u, cap = StrokeCap.Round)
+                drawPath(Path().apply { moveTo(10f * u, 7.5f * u); lineTo(15f * u, 10.5f * u); lineTo(10f * u, 13.5f * u); close() }, ink)
             }
         }
     }
@@ -137,7 +136,7 @@ fun HomeRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     HomeScreen(
         uiState = uiState,
-        onStartRide = { if (viewModel.startQuickRide()) onQuickStart() },
+        onStartRide = { if (viewModel.rideUnderway() || viewModel.startQuickRide()) onQuickStart() },
         onSetGoal = viewModel::setGoal,
         onOpenSection = onOpenSection,
         modifier = modifier,
@@ -218,11 +217,20 @@ private fun RowScope.SectionTile(
     section: HomeSection,
     onOpenSection: (HomeSection) -> Unit,
 ) {
-    val glowAlpha = if (OrTheme.palette.isLight) 0.18f else 0.40f
+    val glowAlpha = 0.40f
     Column(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
+            .drawBehind {
+                // Soft teal halo around the tile.
+                drawRoundRect(
+                    Brush.radialGradient(listOf(OrColors.Teal.copy(alpha = 0.18f), Color.Transparent)),
+                    topLeft = Offset(-6.dp.toPx(), -6.dp.toPx()),
+                    size = Size(size.width + 12.dp.toPx(), size.height + 12.dp.toPx()),
+                    cornerRadius = CornerRadius(24.dp.toPx()),
+                )
+            }
             .clip(OrShapes.Large)
             .background(OrColors.Surface)
             .drawBehind {
@@ -234,7 +242,7 @@ private fun RowScope.SectionTile(
                     ),
                 )
             }
-            .border(1.dp, OrColors.CardBorder, OrShapes.Large)
+            .border(1.5.dp, OrColors.Teal.copy(alpha = 0.55f), OrShapes.Large)
             .clickable(role = Role.Button, onClick = { onOpenSection(section) })
             .padding(OrSpacing.xl),
         verticalArrangement = Arrangement.SpaceBetween,
@@ -287,14 +295,15 @@ private fun QuickStartBar(
         ) {
             OrEyebrow(text = "Quick start")
             Text(
-                text = uiState.goalLabel,
+                text = if (uiState.rideInProgress) uiState.rideInProgressLabel else uiState.goalLabel,
                 style = OrType.Body,
-                color = if (uiState.goal == RideGoal.None) OrColors.OnSurfaceMuted else OrColors.OnBackground,
+                color = if (uiState.rideInProgress) OrColors.Gold
+                else if (uiState.goal == RideGoal.None) OrColors.OnSurfaceMuted else OrColors.OnBackground,
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
-            OrSecondaryButton(text = uiState.goalActionLabel, onClick = onEditGoal)
-            OrPrimaryButton(text = "Start ride", onClick = onStartRide)
+            if (!uiState.rideInProgress) OrSecondaryButton(text = uiState.goalActionLabel, onClick = onEditGoal)
+            OrPrimaryButton(text = if (uiState.rideInProgress) "Continue ride" else "Start ride", onClick = onStartRide)
         }
     }
 }

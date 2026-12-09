@@ -13,7 +13,14 @@ import dev.digitalducktape.openride.core.ride.RideGoal
 data class HomeUiState(
     val profile: Profile? = null,
     val goal: RideGoal = RideGoal.None,
+    /** Seconds into a ride that is under way (active or paused), or null when there is none. */
+    val rideElapsedSec: Int? = null,
 ) {
+    val rideInProgress: Boolean get() = rideElapsedSec != null
+
+    /** "Ride in progress · 12:34". */
+    val rideInProgressLabel: String get() = rideElapsedSec?.let { "Ride in progress · %d:%02d".format(it / 60, it % 60) }.orEmpty()
+
     /** The greeting's name; "Rider" until a profile is loaded. */
     val riderName: String get() = profile?.name ?: "Rider"
 
