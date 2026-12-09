@@ -103,7 +103,11 @@ data class YouTubeSearchUiState(
     val selected: SearchResult? get() = shown.firstOrNull { it.id == selectedId }
 }
 
-internal fun categoryLabel(category: ContentCategory) = if (category == ContentCategory.Scenic) "In Scenic rides" else "In Spin classes"
+internal fun categoryLabel(category: ContentCategory) = when (category) {
+    ContentCategory.Scenic -> "In Scenic rides"
+    ContentCategory.MountainBike -> "In Mountain bike"
+    else -> "In Spin classes"
+}
 
 internal fun SavedVideo.toResult() = SearchResult.VideoResult(
     id = videoId,
@@ -209,6 +213,27 @@ class YouTubeSearchViewModel(
         viewModelScope.launch { recentSearchDao.delete(profileId, query) }
     }
 
+    /** Adds one video to the shared Mountain bike list (saved under this rider, shown to everyone). */
+    fun addToMountainBike(video: SearchResult.VideoResult) {
+        val profileId = activeProfileHolder.activeProfileId.value ?: return
+        viewModelScope.launch {
+            savedVideoDao.upsert(
+                SavedVideo(
+                    profileId = profileId,
+                    videoId = video.id,
+                    title = video.title,
+                    thumbnailUrl = video.thumbnailUrl,
+                    channelName = video.channelName,
+                    channelId = video.channelId,
+                    durationSec = video.durationSec.takeIf { it > 0 },
+                    savedEpochMs = now(),
+                    type = VideoType.MountainBike.stored,
+                ),
+            )
+            _messages.tryEmit("Added to Mountain bike")
+        }
+    }
+
     fun toggleSaved(video: SearchResult.VideoResult) {
         val profileId = activeProfileHolder.activeProfileId.value ?: return
         val saved = video.id in _uiState.value.savedIds
@@ -239,7 +264,11 @@ class YouTubeSearchViewModel(
      */
     private fun guessType(video: SearchResult.VideoResult): VideoType {
         val source = _uiState.value.sources.firstOrNull { it.youtubeId == video.channelId } ?: return VideoType.Spin
-        return if (source.category == ContentCategory.Scenic) VideoType.Scenic else VideoType.Spin
+        return when (source.category) {
+            ContentCategory.Scenic -> VideoType.Scenic
+            ContentCategory.MountainBike -> VideoType.MountainBike
+            else -> VideoType.Spin
+        }
     }
 
     /** The source a result would add: a video's channel, a channel, or a playlist. */
@@ -252,7 +281,11 @@ class YouTubeSearchViewModel(
     fun addSource(source: ResolvedSource, category: ContentCategory) {
         viewModelScope.launch {
             sourceRepository.add(source, category)
-            val where = if (category == ContentCategory.Scenic) "Scenic rides" else "Spin classes"
+            val where = when (category) {
+                ContentCategory.Scenic -> "Scenic rides"
+                ContentCategory.MountainBike -> "Mountain bike"
+                else -> "Spin classes"
+            }
             _messages.tryEmit("${source.displayName} added to $where")
         }
     }

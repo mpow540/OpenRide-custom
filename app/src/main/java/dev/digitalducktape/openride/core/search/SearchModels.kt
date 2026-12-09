@@ -3,6 +3,7 @@ package dev.digitalducktape.openride.core.search
 /** What kind of ride a saved video is, for filtering the rider's saved list. */
 enum class VideoType(val stored: String, val label: String) {
     Scenic("SCENIC", "Scenic"),
+    MountainBike("MOUNTAIN", "Mountain bike"),
     Spin("SPIN", "Spin class"),
     Music("MUSIC", "Music"),
     Other("OTHER", "Other"),

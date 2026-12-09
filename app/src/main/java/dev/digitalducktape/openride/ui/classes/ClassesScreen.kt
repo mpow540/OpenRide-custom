@@ -151,7 +151,7 @@ fun ClassesScreen(
                         takenVideos = state.takenVideos,
                         onVideoSelected = onVideoSelected,
                         // The creator's own page: their full recent catalog and playlists.
-                        onTitleClick = { onOpenCreator(section.sourceId) },
+                        onTitleClick = { if (section.sourceId >= 0) onOpenCreator(section.sourceId) },
                         onTitleClickLabel = "Open ${section.channelName}",
                     )
                 }

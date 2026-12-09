@@ -119,6 +119,7 @@ fun MainScaffold(
                 appContainer.rideRepository,
                 routeLoaded = { appContainer.routeHolder.activeRoute.value != null },
                 classTelemetry = appContainer.classRideTelemetry,
+                savedVideoDao = appContainer.savedVideoDao,
             )
         },
     )

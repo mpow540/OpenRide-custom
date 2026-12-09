@@ -104,6 +104,7 @@ fun YouTubeSearchRoute(
         onSelect = viewModel::select,
         onStart = { video -> viewModel.startRide(video)?.let(onStartVideoRide) },
         onToggleSaved = viewModel::toggleSaved,
+        onAddToMountainBike = viewModel::addToMountainBike,
         sourceFor = viewModel::sourceFor,
         onAdd = { adding = it },
         onEditKey = { editingKey = true },
@@ -149,6 +150,7 @@ fun YouTubeSearchScreen(
     onSelect: (String?) -> Unit,
     onStart: (SearchResult.VideoResult) -> Unit,
     onToggleSaved: (SearchResult.VideoResult) -> Unit,
+    onAddToMountainBike: (SearchResult.VideoResult) -> Unit = {},
     sourceFor: (SearchResult) -> ResolvedSource?,
     onAdd: (ResolvedSource) -> Unit,
     onEditKey: () -> Unit,
@@ -256,6 +258,7 @@ fun YouTubeSearchScreen(
                     added = state.sourceOf(result),
                     onStart = onStart,
                     onToggleSaved = onToggleSaved,
+                    onAddToMountainBike = onAddToMountainBike,
                     onSetSavedType = { type -> onSetSavedType(result.id, type) },
                     onOpenSource = onOpenSource,
                     onAdd = onAdd,
@@ -458,6 +461,7 @@ private fun PreviewPanel(
     onOpenSource: (Long) -> Unit,
     onAdd: (ResolvedSource) -> Unit,
     modifier: Modifier = Modifier,
+    onAddToMountainBike: (SearchResult.VideoResult) -> Unit = {},
 ) {
     Column(
         modifier = modifier.clip(OrShapes.Medium).background(OrColors.Surface).padding(OrSpacing.lg),
@@ -498,6 +502,12 @@ private fun PreviewPanel(
                 onClick = { onToggleSaved(result) },
                 modifier = Modifier.fillMaxWidth(),
             )
+            OrSecondaryButton(
+                text = if (savedType == VideoType.MountainBike) "In Mountain bike" else "Add to Mountain bike",
+                onClick = { onAddToMountainBike(result) },
+                enabled = savedType != VideoType.MountainBike,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         val what = if (result is SearchResult.PlaylistResult) "playlist" else "channel"
         if (added != null) {
@@ -529,6 +539,7 @@ private fun AddSourceDialog(source: ResolvedSource, onAdd: (ContentCategory) -> 
                     OrAccentButton(text = "Scenic rides", onClick = { onAdd(ContentCategory.Scenic) }, modifier = Modifier.weight(1f))
                     OrAccentButton(text = "Spin classes", onClick = { onAdd(ContentCategory.Workout) }, modifier = Modifier.weight(1f))
                 }
+                OrAccentButton(text = "Mountain bike", onClick = { onAdd(ContentCategory.MountainBike) }, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = { OrSecondaryButton(text = "Cancel", onClick = onDismiss) },

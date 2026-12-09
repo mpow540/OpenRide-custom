@@ -237,6 +237,14 @@ private fun AddSourceTile(
                         },
                         enabled = !isSaving,
                     )
+                    OrAccentButton(
+                        text = "Mountain bike",
+                        onClick = {
+                            isSaving = true
+                            onConfirmAdd(ContentCategory.MountainBike)
+                        },
+                        enabled = !isSaving,
+                    )
                     OrSecondaryButton(text = "Cancel", onClick = onCancelAdd, enabled = !isSaving)
                 }
             }

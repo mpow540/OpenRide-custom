@@ -67,6 +67,10 @@ interface SavedVideoDao {
     @Query("SELECT * FROM saved_videos WHERE profileId = :profileId ORDER BY savedEpochMs DESC")
     fun observe(profileId: Long): Flow<List<SavedVideo>>
 
+    /** Every rider's videos of one type, each video once: the shared Mountain bike picks. */
+    @Query("SELECT * FROM saved_videos WHERE type = :type GROUP BY videoId ORDER BY savedEpochMs DESC")
+    fun observeByType(type: String): Flow<List<SavedVideo>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(video: SavedVideo)
 

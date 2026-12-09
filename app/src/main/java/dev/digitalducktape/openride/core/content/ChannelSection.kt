@@ -8,6 +8,8 @@ package dev.digitalducktape.openride.core.content
 enum class ContentCategory {
     Scenic,
     Workout,
+    /** Mountain bike rides, shared by every rider (channels, playlists and hand-picked videos). */
+    MountainBike,
 }
 
 /**

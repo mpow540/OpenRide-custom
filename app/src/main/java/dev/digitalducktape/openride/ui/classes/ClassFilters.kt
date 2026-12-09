@@ -10,6 +10,7 @@ enum class CategoryFilter(val label: String) {
     All("All"),
     Workout("Workout"),
     Scenic("Scenic"),
+    MountainBike("Mountain bike"),
 }
 
 /** How the flat class list is ordered. */
@@ -70,6 +71,7 @@ object ClassFiltering {
             CategoryFilter.All -> sections
             CategoryFilter.Workout -> sections.filter { it.category == ContentCategory.Workout }
             CategoryFilter.Scenic -> sections.filter { it.category == ContentCategory.Scenic }
+            CategoryFilter.MountainBike -> sections.filter { it.category == ContentCategory.MountainBike }
         }
 
     /**

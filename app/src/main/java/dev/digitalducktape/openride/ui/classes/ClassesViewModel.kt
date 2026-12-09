@@ -52,6 +52,7 @@ class ClassesViewModel(
     private val routeLoaded: () -> Boolean,
     private val random: Random = Random.Default,
     private val classTelemetry: ClassRideTelemetry = ClassRideTelemetry(NoOpTelemetry),
+    savedVideoDao: dev.digitalducktape.openride.core.data.SavedVideoDao? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ClassesUiState>(ClassesUiState.Loading)
@@ -74,9 +75,33 @@ class ClassesViewModel(
      */
     private val shuffleSeed = MutableStateFlow(random.nextLong())
 
-    private val loadedSections: StateFlow<List<ChannelSection>> = _uiState
-        .map { state -> (state as? ClassesUiState.Loaded)?.sections.orEmpty() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** Hand-picked Mountain bike videos, shared by every rider. */
+    private val mountainPicks: Flow<List<Video>> =
+        savedVideoDao?.observeByType(dev.digitalducktape.openride.core.search.VideoType.MountainBike.stored)
+            ?.map { saved ->
+                saved.map {
+                    Video(
+                        id = it.videoId,
+                        title = it.title,
+                        thumbnailUrl = it.thumbnailUrl,
+                        channelName = it.channelName,
+                        durationSec = it.durationSec,
+                        publishedEpochMs = it.savedEpochMs,
+                    )
+                }
+            } ?: flowOf(emptyList())
+
+    private val loadedSections: StateFlow<List<ChannelSection>> = combine(_uiState, mountainPicks) { state, picks ->
+        val sections = (state as? ClassesUiState.Loaded)?.sections.orEmpty()
+        if (picks.isEmpty()) sections else sections + ChannelSection(
+            sourceId = PICKS_SOURCE_ID,
+            channelId = "picks",
+            channelName = "Your picks",
+            category = ContentCategory.MountainBike,
+            videos = picks,
+            refreshFailed = false,
+        )
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /**
      * When the active profile last rode each class, keyed by video id (v2 "taken" badges).
@@ -209,5 +234,10 @@ class ClassesViewModel(
                 )
             }
         }
+    }
+
+    private companion object {
+        /** The "Your picks" row isn't a content source. */
+        const val PICKS_SOURCE_ID = -1L
     }
 }
