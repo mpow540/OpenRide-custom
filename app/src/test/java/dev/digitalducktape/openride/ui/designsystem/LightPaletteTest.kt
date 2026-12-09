@@ -1,6 +1,5 @@
 package dev.digitalducktape.openride.ui.designsystem
 
-import dev.digitalducktape.openride.ui.profile.AvatarOptions
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -23,25 +22,6 @@ class LightPaletteTest {
             if (ratio < pair.minContrast) "${pair.name}: %.2f < %.1f".format(ratio, pair.minContrast) else null
         }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
-    }
-
-    @Test
-    fun `every avatar colour gives an accent readable on the light palette`() {
-        AvatarOptions.colors.forEach { avatar ->
-            val accent = riderAccent(avatar, light = true)
-            assertTrue("avatar ${Integer.toHexString(avatar)} -> $accent", accentReadable(accent, LightPalette))
-        }
-    }
-
-    @Test
-    fun `a light-palette accent keeps clear of the status hues`() {
-        AvatarOptions.colors.forEach { avatar ->
-            val (h, s, _) = hsv(riderAccent(avatar, light = true))
-            if (s < 0.2f) return@forEach
-            StatusHues.forEach { status ->
-                assertTrue("avatar ${Integer.toHexString(avatar)}", hueDistance(h, status) >= ACCENT_HUE_CLEARANCE - 0.5f)
-            }
-        }
     }
 
     @Test

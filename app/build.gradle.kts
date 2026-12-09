@@ -31,7 +31,7 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "dev.digitalducktape.openride"
+        applicationId = "com.rogueriders.rogueride"
         // Android 10 (API 29). The reference tablet runs Android 11, but some Gen 2 bikes are
         // still on an Android 10 firmware and cannot be updated. Nothing in the app calls an
         // API above 29 — see the audit note in docs/DEVICE.md.

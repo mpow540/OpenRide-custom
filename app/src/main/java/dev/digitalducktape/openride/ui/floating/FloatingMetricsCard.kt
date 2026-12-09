@@ -391,7 +391,7 @@ private fun Expanded(
                     )
                     OrSecondaryButton(text = "End", icon = OrIcons.Stop, onClick = { confirmingEnd = true }, modifier = Modifier.buttonScrim())
                     Spacer(Modifier.weight(1f))
-                    actions.onOpenApp?.let { TextAction("Open OpenRide", OrIcons.OpenApp, it) }
+                    actions.onOpenApp?.let { TextAction("Open RogueRide", OrIcons.OpenApp, it) }
                 }
             }
         }
@@ -447,7 +447,7 @@ private fun CardSettings(scale: Float, row: List<FloatingMetricId>, seeThrough: 
         Spacer(Modifier.height(OrSpacing.xs))
         Row(horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm)) {
             OrSecondaryButton(text = "Shrink to bubble", onClick = { actions.onModeChange(FloatingMode.Bubble) })
-            actions.onClose?.let { OrSecondaryButton(text = "Hide until I leave OpenRide", onClick = it) }
+            actions.onClose?.let { OrSecondaryButton(text = "Hide until I leave RogueRide", onClick = it) }
         }
     }
 }

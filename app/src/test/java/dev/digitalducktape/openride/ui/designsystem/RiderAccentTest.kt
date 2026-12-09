@@ -3,32 +3,30 @@ package dev.digitalducktape.openride.ui.designsystem
 import androidx.compose.ui.graphics.Color
 import dev.digitalducktape.openride.ui.profile.AvatarOptions
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The rider's UI colour comes from their avatar colour, and is always readable. */
+/** A rider picks teal, gold or pink; that colour is their accent and is readable on the dark app. */
 class RiderAccentTest {
 
     @Test
-    fun `every avatar colour gives a readable accent`() {
+    fun `riders choose from exactly teal, gold and pink`() {
+        assertEquals(listOf(RiderColors.Teal, RiderColors.Gold, RiderColors.Pink), AvatarOptions.colors)
+    }
+
+    @Test
+    fun `every rider colour is used as it is and is readable`() {
         AvatarOptions.colors.forEach { avatar ->
             val accent = riderAccent(avatar)
+            assertEquals(Color(avatar), accent)
             assertTrue("avatar ${Integer.toHexString(avatar)} -> $accent", accentReadable(accent))
         }
     }
 
     @Test
-    fun `every avatar colour keeps its own hue rather than falling back to the default`() {
-        AvatarOptions.colors.forEach { avatar ->
-            assertNotEquals("avatar ${Integer.toHexString(avatar)}", OrColors.DefaultAccent, riderAccent(avatar))
-        }
-    }
-
-    @Test
-    fun `a colour that is already readable is used as it is`() {
-        val light = 0xFF4DD0C4.toInt()
-        assertEquals(Color(light), riderAccent(light))
+    fun `a rider saved with an older colour reads as teal`() {
+        assertEquals(Color(RiderColors.Teal), riderAccent(0xFFE8442D.toInt()))
+        assertEquals(RiderColors.Teal, RiderColors.normalize(0xFF9B59E8.toInt()))
     }
 
     @Test

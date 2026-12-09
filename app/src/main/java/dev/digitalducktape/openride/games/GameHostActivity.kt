@@ -202,7 +202,7 @@ class GameHostActivity : GodotActivity(), GameLoadingHost {
     }
 
     companion object {
-        private const val TAG = "OpenRideGames"
+        private const val TAG = "RogueRideGames"
 
         /** Exported by the `exportGamesPack` Gradle task into the APK's assets. */
         private const val GAMES_PACK = "res://games.pck"

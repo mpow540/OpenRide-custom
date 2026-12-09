@@ -99,7 +99,7 @@ fun AboutScreen(
             horizontalArrangement = Arrangement.spacedBy(OrSpacing.lg),
         ) {
             OrTile(modifier = Modifier.weight(3f).fillMaxHeight()) {
-                OrEyebrow(text = "What's new in OpenRide")
+                OrEyebrow(text = "What's new in RogueRide")
                 Text(
                     text = AboutLabels.version(versionName),
                     style = OrType.Title,
@@ -137,9 +137,9 @@ fun AboutScreen(
             }
 
             OrTile(modifier = Modifier.weight(2f).fillMaxHeight()) {
-                OrEyebrow(text = "Help fund OpenRide")
+                OrEyebrow(text = "Help fund RogueRide")
                 Text(
-                    text = "Thanks for riding with OpenRide! It's free, and building it runs on AI " +
+                    text = "Thanks for riding with RogueRide! It's free, and building it runs on AI " +
                         "tokens (and coffee). If you'd like to help keep it going, a donation of any size makes a " +
                         "real difference. Scan the code below with your phone to chip in.",
                     style = OrType.Body,
@@ -180,7 +180,7 @@ private fun AboutScreenPreview() {
     OpenRideTheme {
         AboutScreen(
             versionName = "1.1.0",
-            releaseNotes = "OpenRide 1.1: a music player, a home screen setting, and fixes.\n\n" +
+            releaseNotes = "RogueRide 1.1: a music player, a home screen setting, and fixes.\n\n" +
                 "Music player: see what's playing in your music app.",
             onDone = {},
         )

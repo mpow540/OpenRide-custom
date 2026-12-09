@@ -37,7 +37,7 @@ fun AppNotices(
         }
         if (updateVersionName != null) {
             // PRD #22/T22: nothing installs without an explicit tap on the App updates screen.
-            OrBanner(text = "OpenRide $updateVersionName is available") {
+            OrBanner(text = "RogueRide $updateVersionName is available") {
                 OrSecondaryButton(text = "Dismiss", onClick = onDismissUpdate)
                 OrAccentButton(text = "Update", onClick = onOpenUpdate)
             }

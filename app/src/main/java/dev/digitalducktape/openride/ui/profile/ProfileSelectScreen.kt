@@ -102,7 +102,7 @@ fun ProfileSelectScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = if (profiles.isEmpty()) "Welcome to OpenRide" else "Who's riding?",
+                    text = if (profiles.isEmpty()) "Welcome to RogueRide" else "Who's riding?",
                     style = OrType.ScreenTitle,
                     color = OrColors.OnBackground,
                 )

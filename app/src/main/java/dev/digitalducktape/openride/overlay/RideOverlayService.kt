@@ -354,7 +354,7 @@ class RideOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Ride in progress", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shown while OpenRide records a ride, so it keeps recording behind other apps"
+                description = "Shown while RogueRide records a ride, so it keeps recording behind other apps"
                 setShowBadge(false)
             },
         )
@@ -367,7 +367,7 @@ class RideOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_ride)
             .setContentTitle("Ride in progress")
-            .setContentText("OpenRide keeps recording while you use other apps")
+            .setContentText("RogueRide keeps recording while you use other apps")
             .setContentIntent(open)
             .addAction(0, "Show metrics", show)
             .setOngoing(true)

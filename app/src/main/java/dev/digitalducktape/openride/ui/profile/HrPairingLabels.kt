@@ -58,7 +58,7 @@ object HrPairingLabels {
             opensAppSettings = false,
         )
         BlePermissionState.ShouldShowRationale -> HrPermissionPrompt(
-            message = "OpenRide needs Bluetooth (and, on this device, location) permission to find " +
+            message = "RogueRide needs Bluetooth (and, on this device, location) permission to find " +
                 "nearby heart-rate straps. It's only used to scan for and connect to the strap you " +
                 "pick, never to track your location.",
             actionLabel = "Grant permission",

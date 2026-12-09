@@ -30,8 +30,8 @@ class AboutLabelsTest {
         val notes = File("src/main/res/raw/release_notes.txt").readText()
         val majorMinor = BuildConfig.VERSION_NAME.substringBefore('-').split('.').take(2).joinToString(".")
         assertTrue(
-            "release_notes.txt should start with \"OpenRide $majorMinor\"",
-            notes.startsWith("OpenRide $majorMinor"),
+            "release_notes.txt should start with \"RogueRide $majorMinor\"",
+            notes.startsWith("RogueRide $majorMinor"),
         )
     }
 }

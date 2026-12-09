@@ -38,9 +38,22 @@ import dev.digitalducktape.openride.ui.theme.OpenRideTheme
  * (the caller puts [OrSettingsDivider] between them).
  */
 @Composable
-fun OrSettingsGroup(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun OrSettingsGroup(
+    title: String,
+    modifier: Modifier = Modifier,
+    /** The section's stripe and heading colour (pink Rider, gold Classes & music, teal the rest). */
+    stripe: Color = OrColors.Accent,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(modifier = modifier) {
-        OrEyebrow(text = title, modifier = Modifier.padding(start = OrSpacing.md, bottom = OrSpacing.sm))
+        Row(
+            modifier = Modifier.padding(start = OrSpacing.md, bottom = OrSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.width(4.dp).height(14.dp).clip(OrShapes.Medium).background(stripe))
+            Box(Modifier.width(OrSpacing.sm))
+            OrEyebrow(text = title)
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()

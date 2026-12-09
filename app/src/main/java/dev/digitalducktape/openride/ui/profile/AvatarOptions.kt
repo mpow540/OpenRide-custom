@@ -7,16 +7,7 @@ package dev.digitalducktape.openride.ui.profile
  * [colors] to `Color` at render time.
  */
 object AvatarOptions {
-    val colors: List<Int> = listOf(
-        0xFFE8442D.toInt(),
-        0xFF2D9CE8.toInt(),
-        0xFF35C46A.toInt(),
-        0xFFF2B22B.toInt(),
-        0xFF9B59E8.toInt(),
-        0xFFE85D9C.toInt(),
-        0xFF4DD0C4.toInt(),
-        0xFFB0BEC5.toInt(),
-    )
+    val colors: List<Int> = dev.digitalducktape.openride.ui.designsystem.RiderColors.all
 
     val emojis: List<String> = listOf("🚴", "🔥", "⚡", "💪", "🚵", "🏆", "❤️", "⭐")
 

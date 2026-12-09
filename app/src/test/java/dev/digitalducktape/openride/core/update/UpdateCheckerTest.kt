@@ -105,7 +105,7 @@ class UpdateCheckerTest {
             releaseJson = releaseJson(apkUrl = "http://github.com/o/r/openride-real-2.apk"),
         )
 
-        assertEquals(UpdateCheckResult.Failed("The download link isn't secure, so OpenRide won't use it"), result)
+        assertEquals(UpdateCheckResult.Failed("The download link isn't secure, so RogueRide won't use it"), result)
     }
 
     @Test

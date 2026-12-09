@@ -6,6 +6,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import dev.digitalducktape.openride.overlay.RideOverlayService
 import dev.digitalducktape.openride.overlay.RideOverlaySettings
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -42,7 +44,6 @@ import dev.digitalducktape.openride.core.music.MusicApp
 import dev.digitalducktape.openride.core.route.RouteHolder
 import dev.digitalducktape.openride.ui.common.ExportShare
 import dev.digitalducktape.openride.core.data.Profile
-import dev.digitalducktape.openride.core.data.ThemeMode
 import dev.digitalducktape.openride.ui.common.ProfileAvatar
 import dev.digitalducktape.openride.ui.designsystem.OrColors
 import dev.digitalducktape.openride.ui.designsystem.OrSpacing
@@ -175,11 +176,12 @@ fun ProfileTabScreen(
     Row(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(start = OrSpacing.ScreenGutter, end = OrSpacing.ScreenGutter, top = OrSpacing.sm, bottom = OrSpacing.lg),
         horizontalArrangement = Arrangement.spacedBy(OrSpacing.lg),
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OrSpacing.lg)) {
-            OrSettingsGroup(title = "Rider") {
+            OrSettingsGroup(title = "Rider", stripe = OrColors.Pink) {
                 OrSettingsRow(
                     title = "Edit profile",
                     value = activeProfile?.let { ProfileTabLabels.riderDetails(it, units) } ?: "Name, weight, FTP, avatar",
@@ -201,20 +203,6 @@ fun ProfileTabScreen(
                     }
                 }
                 OrSettingsDivider()
-                // Saved on the rider's profile, so each rider in the house keeps their own look.
-                val themeMode = ThemeMode.fromStored(activeProfile?.themeMode)
-                OrSettingsRow(title = "Theme", value = "Saved per rider") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(OrSpacing.xs), modifier = Modifier.selectableGroup()) {
-                        ThemeMode.entries.forEach { mode ->
-                            OrChip(
-                                text = mode.label,
-                                selected = themeMode == mode,
-                                onClick = { viewModel.setThemeMode(mode) },
-                            )
-                        }
-                    }
-                }
-                OrSettingsDivider()
                 OrSettingsRow(
                     title = "Ride overlay",
                     value = "Distance, zone bar, transparency",
@@ -229,7 +217,7 @@ fun ProfileTabScreen(
                 )
             }
 
-            OrSettingsGroup(title = "Classes & music") {
+            OrSettingsGroup(title = "Classes & music", stripe = OrColors.Gold) {
                 OrSettingsRow(
                     title = "Content sources",
                     value = "Your creators and playlists",
@@ -246,9 +234,9 @@ fun ProfileTabScreen(
 
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OrSpacing.lg)) {
             // What Android has to allow. Switches that need Android's own page go there; it's re-read on resume.
-            OrSettingsGroup(title = "Permissions") {
+            OrSettingsGroup(title = "Permissions", stripe = OrColors.Teal) {
                 OrSettingsRow(
-                    title = "Set OpenRide as the home screen launcher",
+                    title = "Set RogueRide as the home screen launcher",
                     value = homeError,
                     valueColor = OrColors.Warning,
                 ) {
@@ -265,7 +253,7 @@ fun ProfileTabScreen(
                                 if (!isHome) chooseDefaultHome.launch(HomeScreenLauncher.chooseDefaultIntent(context))
                             }
                         },
-                        contentDescription = "Set OpenRide as the home screen launcher",
+                        contentDescription = "Set RogueRide as the home screen launcher",
                     )
                 }
                 OrSettingsDivider()
@@ -276,44 +264,16 @@ fun ProfileTabScreen(
                         contentDescription = "Enable music now playing notifications",
                     )
                 }
-                OrSettingsDivider()
-                OrSettingsRow(title = TelemetryLabels.SETTINGS_TITLE) {
-                    InfoButton(contentDescription = TelemetryLabels.WHATS_COLLECTED, onClick = onShowTelemetryInfo)
-                    OrSwitch(
-                        checked = sharing,
-                        onCheckedChange = viewModel::setSharing,
-                        contentDescription = TelemetryLabels.SETTINGS_TITLE,
-                    )
-                }
-                OrSettingsDivider()
-                // #100: one switch for the overlay. Turning it on asks Android first when it must.
-                OrSettingsRow(title = "Display OpenRide in other apps") {
-                    InfoButton(contentDescription = OverlayInfoLabels.TITLE, onClick = { showOverlayInfo = true })
-                    OrSwitch(
-                        checked = overlayPermitted && overlayPrefs.enabled,
-                        onCheckedChange = { on ->
-                            rideOverlaySettings.update { it.copy(enabled = on) }
-                            onOverlaySwitched(on)
-                            if (on && !overlayPermitted) {
-                                runCatching {
-                                    context.startActivity(RideOverlayService.permissionIntent(context))
-                                    onOverlayPermissionOpened()
-                                }
-                            }
-                        },
-                        contentDescription = "Display OpenRide in other apps",
-                    )
-                }
             }
 
-            OrSettingsGroup(title = "Other") {
+            OrSettingsGroup(title = "Other", stripe = OrColors.Teal) {
                 OrSettingsRow(
                     title = "About & support",
                     value = AboutLabels.rowValue(BuildConfig.VERSION_NAME),
                     onClick = onShowAbout,
                 )
                 OrSettingsDivider()
-                // PRD P1-5 (T12): Android's own settings, for when OpenRide is the launcher.
+                // PRD P1-5 (T12): Android's own settings, for when RogueRide is the launcher.
                 OrSettingsRow(
                     title = "Android settings",
                     value = "Wi-Fi, Bluetooth, volume, display",
@@ -323,7 +283,7 @@ fun ProfileTabScreen(
         }
 
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OrSpacing.lg)) {
-            OrSettingsGroup(title = "Data") {
+            OrSettingsGroup(title = "Data", stripe = OrColors.Teal) {
                 OrSettingsRow(
                     title = "Route (GPX)",
                     value = routeError
@@ -379,7 +339,7 @@ fun ProfileTabScreen(
 
     if (confirmHomeOff) {
         OrConfirmDialog(
-            title = "Stop using OpenRide as home?",
+            title = "Stop using RogueRide as home?",
             text = "The bike will start into another home app instead. You can turn this back on here.",
             confirmText = "Turn off",
             onDismiss = { confirmHomeOff = false },

@@ -29,6 +29,11 @@ object OrColors {
     /** Hairlines and the secondary button's border. */
     val Outline: Color get() = OrTheme.palette.outline
 
+    /** The three Rogue Riders brand colours: section stripes, key numbers, switches. */
+    val Teal: Color = Color(RiderColors.Teal)
+    val Gold: Color = Color(RiderColors.Gold)
+    val Pink: Color = Color(RiderColors.Pink)
+
     /** Primary text. */
     val OnBackground: Color get() = OrTheme.palette.onBackground
 
@@ -142,17 +147,9 @@ val LocalOrAccent = staticCompositionLocalOf { DarkPalette.defaultAccent }
  * readable are used as they are. `null` (no rider) gives that palette's default accent.
  */
 fun riderAccent(avatarColor: Int?, light: Boolean = false): Color {
-    val palette = if (light) LightPalette else DarkPalette
-    if (avatarColor == null) return palette.defaultAccent
-    val base = clearOfStatusHues(Color(avatarColor).copy(alpha = 1f))
-    var step = 0
-    while (step <= 20) {
-        val t = step / 20f
-        val c = if (light) towardBlack(base, t) else towardWhite(base, t)
-        if (accentReadable(c, palette)) return c
-        step++
-    }
-    return palette.defaultAccent
+    if (avatarColor == null) return (if (light) LightPalette else DarkPalette).defaultAccent
+    // The three rider colours are used as they are, on the always-dark app (2026-12-08).
+    return Color(RiderColors.normalize(avatarColor))
 }
 
 /** [OrPalette.onAccent] text on [accent], and [accent] as text on every surface of [palette], all at 4.5 : 1. */

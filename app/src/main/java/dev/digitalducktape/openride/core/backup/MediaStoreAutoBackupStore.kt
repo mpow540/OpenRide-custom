@@ -75,7 +75,7 @@ class MediaStoreAutoBackupStore(context: Context) : AutoBackupStore {
     )
 
     companion object {
-        const val RELATIVE_PATH = "Download/OpenRide/"
+        const val RELATIVE_PATH = "Download/RogueRide/"
 
         /** Backup file name for [packageName] — see the class doc for why it's namespaced. */
         fun fileNameFor(packageName: String) = "openride-autobackup-$packageName.json"

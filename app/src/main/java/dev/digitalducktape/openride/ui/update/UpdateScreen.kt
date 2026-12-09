@@ -99,7 +99,7 @@ fun UpdateScreen(
             horizontalArrangement = Arrangement.spacedBy(OrSpacing.lg),
         ) {
             OrTile(modifier = Modifier.weight(2f).fillMaxHeight()) {
-                OrEyebrow(text = "OpenRide")
+                OrEyebrow(text = "RogueRide")
                 Text(
                     text = UpdateLabels.installed(uiState),
                     style = OrType.Title,
@@ -107,7 +107,7 @@ fun UpdateScreen(
                     modifier = Modifier.padding(top = OrSpacing.sm),
                 )
                 Text(
-                    text = "OpenRide checks GitHub for the latest release.",
+                    text = "RogueRide checks GitHub for the latest release.",
                     style = OrType.Body,
                     color = OrColors.OnSurfaceMuted,
                     modifier = Modifier.padding(top = OrSpacing.xs),

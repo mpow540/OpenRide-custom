@@ -7,7 +7,7 @@ package dev.digitalducktape.openride.ui.telemetry
 object TelemetryLabels {
     const val PROMPT_TITLE = "Share usage metrics?"
     const val PROMPT_BODY =
-        "Anonymous usage metrics help us improve OpenRide. We collect basic app telemetry to inform what " +
+        "Anonymous usage metrics help us improve RogueRide. We collect basic app telemetry to inform what " +
             "parts of the app we need to iterate on and expand. No personal information (e.g. name, heart rate, " +
             "power, songs played) is collected. Metric collection is OFF by default. You can always change " +
             "your preference in Settings."
@@ -19,7 +19,7 @@ object TelemetryLabels {
     const val SETTINGS_TITLE = "Share app usage metrics"
 
     /** The line at the top of "What's collected": why OpenRide asks at all (the rider's words, 2026-12-05). */
-    const val WHY = "We use anonymous app data to understand how OpenRide is being used so we can make the " +
+    const val WHY = "We use anonymous app data to understand how RogueRide is being used so we can make the " +
         "most impactful enhancements."
     const val SETTINGS_GROUP = "Usage metrics"
 
@@ -36,7 +36,7 @@ object TelemetryLabels {
             "Class channels you watch. A channel you added is sent by its YouTube name; playlists only as \"playlist\"",
             "Games played, difficulty, 0–3 stars and whether you won",
             "Whether music played, and which music app you chose",
-            "Whether the OpenRide overlay on other apps is on, shown or used during a ride",
+            "Whether the RogueRide overlay on other apps is on, shown or used during a ride",
             "Whether backups, restores, imports, routes and updates worked, with rough counts",
         ),
         "Never sent" to listOf(

@@ -1,7 +1,6 @@
 package dev.digitalducktape.openride.ui.theme
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -78,11 +77,8 @@ fun OpenRideTheme(
     themeMode: ThemeMode = ThemeMode.Dark,
     content: @Composable () -> Unit,
 ) {
-    val light = when (themeMode) {
-        ThemeMode.Dark -> false
-        ThemeMode.Light -> true
-        ThemeMode.System -> !isSystemInDarkTheme()
-    }
+    // Dark only (rider, 2026-12-08): the Light and System choices are gone; themeMode is ignored.
+    val light = false
     // Set before anything below reads a colour, so the first frame is already right.
     OrTheme.setRiderPalette(if (light) LightPalette else DarkPalette)
     // A ride screen can hold the dark palette over a light rider's choice: follow what's in force.

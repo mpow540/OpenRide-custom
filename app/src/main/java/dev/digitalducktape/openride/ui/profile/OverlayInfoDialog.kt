@@ -27,13 +27,13 @@ import dev.digitalducktape.openride.ui.designsystem.component.OrAccentButton
 
 /** The overlay explainer's words, kept out of the composable. */
 object OverlayInfoLabels {
-    const val TITLE = "OpenRide overlay on other apps"
-    const val BODY = "OpenRide keeps recording your ride details while you use other apps for video or " +
+    const val TITLE = "RogueRide overlay on other apps"
+    const val BODY = "RogueRide keeps recording your ride details while you use other apps for video or " +
         "productivity. Use the mini overlay for your key numbers, or open the larger overlay for more stats."
 }
 
 /**
- * What "Display OpenRide in other apps" does (#100), shown from its ⓘ: a real bike screenshot of
+ * What "Display RogueRide in other apps" does (#100), shown from its ⓘ: a real bike screenshot of
  * a ride's overlay over a full-screen video and a line of explanation. The video's CC BY credit is in
  * THIRD_PARTY_NOTICES.md and goes in the release notes of the version that ships this.
  */

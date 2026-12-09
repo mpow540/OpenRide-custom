@@ -36,20 +36,6 @@ class OrColorsTest {
     }
 
     @Test
-    fun `no avatar colour gives an accent that reads as a status colour`() {
-        dev.digitalducktape.openride.ui.profile.AvatarOptions.colors.forEach { avatar ->
-            val (h, s, _) = hsv(riderAccent(avatar))
-            if (s < 0.2f) return@forEach
-            StatusHues.forEach { status ->
-                assertTrue(
-                    "avatar ${Integer.toHexString(avatar)}: hue $h within $ACCENT_HUE_CLEARANCE of $status",
-                    hueDistance(h, status) >= ACCENT_HUE_CLEARANCE - 0.5f,
-                )
-            }
-        }
-    }
-
-    @Test
     fun `a status-coloured avatar turns to the nearest clear hue`() {
         // Danger's own red would read as Danger: it moves, but no further than the clearance.
         val (dangerHue) = hsv(OrColors.Danger)

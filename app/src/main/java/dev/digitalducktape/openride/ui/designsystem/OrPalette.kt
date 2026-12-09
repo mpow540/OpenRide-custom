@@ -40,14 +40,14 @@ val DarkPalette = OrPalette(
     isLight = false,
     // Near-black ground with cards a shade up and a faint hairline round each, as on the stock
     // bike software's dark screens.
-    background = Color(0xFF0E0F11),
-    surface = Color(0xFF16171A),
-    surfaceRaised = Color(0xFF24262B),
-    outline = Color(0xFF3A3D44),
+    background = Color(0xFF080C12),
+    surface = Color(0xFF10161F),
+    surfaceRaised = Color(0xFF1B232E),
+    outline = Color(0xFF3A4350),
     onBackground = Color(0xFFF4F4F5),
     onSurfaceMuted = Color(0xFFA3A4AA),
-    defaultAccent = Color(0xFFC6F24E),
-    onAccent = Color(0xFF0E0F11),
+    defaultAccent = Color(0xFF5AE7FE),
+    onAccent = Color(0xFF05141A),
     info = Color(0xFF6CC6FF),
     warning = Color(0xFFFFB648),
     danger = Color(0xFFCC3A2D),
@@ -55,7 +55,7 @@ val DarkPalette = OrPalette(
     success = Color(0xFF4CD68E),
     scrim = Color(0xB3000000),
     divider = Color(0x29FFFFFF),
-    cardBorder = Color(0xFF2A2C31),
+    cardBorder = Color(0xFF232C38),
 )
 
 /**

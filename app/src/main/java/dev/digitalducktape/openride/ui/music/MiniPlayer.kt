@@ -330,7 +330,7 @@ fun MusicAppPicker(selected: String?, onDismiss: () -> Unit, onPick: (MusicApp) 
                 text = if (apps.isEmpty()) {
                     "No music apps on this tablet yet. Install one from the Play Store."
                 } else {
-                    "OpenRide opens it for you to pick music. What it plays shows in the ride."
+                    "RogueRide opens it for you to pick music. What it plays shows in the ride."
                 },
                 style = OrType.Body,
                 color = OrColors.OnSurfaceMuted,

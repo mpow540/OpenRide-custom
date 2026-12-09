@@ -260,6 +260,17 @@ class AppContainer(private val applicationContext: Context) {
     /** Miles or kilometres, for the whole app (#103). */
     val unitsSettings: UnitsSettings by lazy { SharedPrefsUnitsSettings(applicationContext) }
 
+    /** Each rider's health-dashboard login and auto-upload choice. */
+    val dashboardStore: dev.digitalducktape.openride.core.dashboard.DashboardStore by lazy {
+        dev.digitalducktape.openride.core.dashboard.SharedPrefsDashboardStore(applicationContext)
+    }
+    val dashboardApi: dev.digitalducktape.openride.core.dashboard.DashboardApi by lazy {
+        dev.digitalducktape.openride.core.dashboard.SupabaseDashboardApi()
+    }
+    val dashboardUploader by lazy {
+        dev.digitalducktape.openride.core.dashboard.DashboardUploader(dashboardApi, dashboardStore)
+    }
+
     /**
      * Starts [RideOverlayService] whenever an app ride starts recording ([RideOverlayPolicy.serviceWanted]),
      * so the ride keeps recording with another app in front (#100); the service stops itself when
@@ -610,7 +621,7 @@ class AppContainer(private val applicationContext: Context) {
     }
 }
 
-private const val GAMES_LOG_TAG = "OpenRideGames"
+private const val GAMES_LOG_TAG = "RogueRideGames"
 
 /** How often [AppContainer.riderMusic] looks again: a song starting reaches the games within a second. */
 private const val RIDER_MUSIC_CHECK_MS = 1_000L

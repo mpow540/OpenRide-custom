@@ -45,7 +45,7 @@ class UpdateChecker(private val json: Json = DefaultJson) {
         val (asset, versionCode) = match
 
         if (!asset.browserDownloadUrl.startsWith(HTTPS_PREFIX, ignoreCase = true)) {
-            return UpdateCheckResult.Failed("The download link isn't secure, so OpenRide won't use it")
+            return UpdateCheckResult.Failed("The download link isn't secure, so RogueRide won't use it")
         }
 
         return if (versionCode > currentVersionCode) {
