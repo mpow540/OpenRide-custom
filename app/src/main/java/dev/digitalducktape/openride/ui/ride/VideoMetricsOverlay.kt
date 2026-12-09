@@ -75,12 +75,75 @@ fun VideoMetricsOverlay(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     settings: VideoOverlaySettings = VideoOverlaySettings(),
+    /** With this, the slim bar gets a small gear that opens Distance, Zone bar and Transparency. */
+    onSettingsChange: ((VideoOverlaySettings) -> Unit)? = null,
 ) {
     val backing = Color.Black.copy(alpha = settings.opacity)
     if (expanded) {
         ExpandedPanel(uiState = uiState, settings = settings, backing = backing, onMinimize = onToggle, modifier = modifier)
     } else {
-        SlimBar(uiState = uiState, settings = settings, backing = backing, onExpand = onToggle, modifier = modifier)
+        var quickOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+            SlimBar(
+                uiState = uiState,
+                settings = settings,
+                backing = backing,
+                onExpand = onToggle,
+                onGear = if (onSettingsChange != null) ({ quickOpen = !quickOpen }) else null,
+            )
+            if (quickOpen && onSettingsChange != null) {
+                QuickSettings(
+                    settings = settings,
+                    onChange = onSettingsChange,
+                    onClose = { quickOpen = false },
+                    modifier = Modifier.padding(bottom = SlimHeight + OrSpacing.lg + OrSpacing.md),
+                )
+            }
+        }
+    }
+}
+
+/** The gear's small panel: Distance, Zone bar and Transparency, saved for the rider as they change. */
+@Composable
+private fun QuickSettings(
+    settings: VideoOverlaySettings,
+    onChange: (VideoOverlaySettings) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth(0.36f)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.Black.copy(alpha = 0.72f))
+            .padding(OrSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(OrSpacing.sm),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text = "HUD", style = OrType.Eyebrow, color = DarkPalette.onSurfaceMuted, modifier = Modifier.weight(1f))
+            Icon(
+                imageVector = OrIcons.Collapse,
+                contentDescription = "Close HUD settings",
+                tint = DarkPalette.onSurfaceMuted,
+                modifier = Modifier.size(OrSize.TouchMin).clickable(onClick = onClose).padding(10.dp),
+            )
+        }
+        QuickToggle("Distance", settings.showDistance) { onChange(settings.copy(showDistance = it)) }
+        QuickToggle("Zone bar", settings.showZone) { onChange(settings.copy(showZone = it)) }
+        Text(text = "Transparency", style = OrType.Caption, color = DarkPalette.onSurfaceMuted)
+        androidx.compose.material3.Slider(
+            value = settings.opacityPercent.toFloat(),
+            onValueChange = { onChange(settings.copy(opacityPercent = it.toInt())) },
+            valueRange = VideoOverlaySettings.MIN_OPACITY_PERCENT.toFloat()..VideoOverlaySettings.MAX_OPACITY_PERCENT.toFloat(),
+        )
+    }
+}
+
+@Composable
+private fun QuickToggle(label: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(text = label, style = OrType.Body, color = DarkPalette.onBackground, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChecked)
     }
 }
 
@@ -281,6 +344,7 @@ private fun SlimBar(
     backing: Color,
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
+    onGear: (() -> Unit)? = null,
 ) {
     val live = uiState.sensorsAvailable
     val dash = "--"
@@ -344,6 +408,14 @@ private fun SlimBar(
             SlimDivider()
             SlimItem(label = "Distance", color = DistanceColor, icon = { DistanceIcon(DistanceColor, Modifier.size(SlimIcon)) },
                 value = distanceText(uiState), unit = uiState.units.distanceUnit)
+        }
+        if (onGear != null) {
+            Icon(
+                imageVector = OrIcons.Settings,
+                contentDescription = "HUD settings",
+                tint = DarkPalette.onSurfaceMuted,
+                modifier = Modifier.size(OrSize.TouchMin).clickable(onClick = onGear).padding(10.dp),
+            )
         }
         Icon(
             imageVector = OrIcons.Collapse,

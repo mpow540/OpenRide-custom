@@ -100,6 +100,7 @@ fun VideoRideScreen(
     modifier: Modifier = Modifier,
     classTelemetry: ClassRideTelemetry = remember { ClassRideTelemetry(NoOpTelemetry) },
     overlaySettings: VideoOverlaySettings = VideoOverlaySettings(),
+    onOverlaySettingsChange: ((VideoOverlaySettings) -> Unit)? = null,
 ) {
     // Ride screens stay dark whatever theme the rider picked (metrics over video, zone colours).
     ForceDarkPalette()
@@ -200,6 +201,7 @@ fun VideoRideScreen(
             onToggle = { metricsExpanded = !metricsExpanded },
             modifier = Modifier.align(Alignment.BottomCenter),
             settings = overlaySettings,
+            onSettingsChange = onOverlaySettingsChange,
         )
     }
 
@@ -466,7 +468,7 @@ private fun ElapsedOnly(uiState: InRideUiState, modifier: Modifier = Modifier) {
         Column {
             Text(
                 text = TimeFormat.elapsed(uiState.elapsedSec),
-                style = OrType.MetricTimerCompact.copy(shadow = OnVideoShadow),
+                style = OrType.MetricTimerCompact.copy(shadow = OnVideoShadow, fontSize = 26.sp, lineHeight = 30.sp),
                 color = OrColors.OnBackground,
             )
             Text(text = "ELAPSED", style = OrType.Eyebrow.copy(shadow = OnVideoShadow), color = OrColors.OnBackground)

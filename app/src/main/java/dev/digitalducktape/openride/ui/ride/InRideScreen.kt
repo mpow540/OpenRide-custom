@@ -202,6 +202,14 @@ private fun OutputHero(uiState: InRideUiState, modifier: Modifier = Modifier) {
         )
         if (zone != null) {
             ZoneChip(zone)
+            // The FTP zone bar with its watt numbers, filling brighter as the rider climbs.
+            uiState.ftp?.takeIf { it > 0 }?.let { ftp ->
+                ZoneBar(
+                    watts = if (uiState.sensorsAvailable) uiState.metrics.powerWatts else 0,
+                    ftp = ftp,
+                    modifier = Modifier.fillMaxWidth(0.5f).padding(top = OrSpacing.md),
+                )
+            }
         } else if (uiState.ftp == null) {
             Text(
                 text = "Set an FTP in your profile to see power zones",

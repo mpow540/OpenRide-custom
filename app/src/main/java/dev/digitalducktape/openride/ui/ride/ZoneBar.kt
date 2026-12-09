@@ -99,7 +99,8 @@ fun ZoneBar(watts: Int, ftp: Int, modifier: Modifier = Modifier, showThresholds:
             clipRect(left = 0f, top = 0f, right = size.width * progress, bottom = size.height) {
                 for (i in 0 until ZoneBarMath.ZONES) {
                     drawRect(
-                        color = OrZoneColors[i],
+                        // The lit part glows brighter the further along the bar it reaches.
+                        color = androidx.compose.ui.graphics.lerp(OrZoneColors[i], Color.White, 0.12f + 0.28f * progress),
                         topLeft = Offset(i * segment, 0f),
                         size = Size(segment, size.height),
                     )

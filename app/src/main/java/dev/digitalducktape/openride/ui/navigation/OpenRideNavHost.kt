@@ -292,10 +292,14 @@ fun OpenRideNavHost(appContainer: AppContainer) {
                 },
             )
             val rider by appContainer.activeProfile.collectAsState()
+            val overlayScope = rememberCoroutineScope()
             VideoRideScreen(
                 viewModel = viewModel,
                 videoId = videoId,
                 overlaySettings = VideoOverlaySettings.of(rider),
+                onOverlaySettingsChange = { settings ->
+                    rider?.id?.let { id -> overlayScope.launch { appContainer.profileRepository.setOverlaySettings(id, settings) } }
+                },
                 classTelemetry = appContainer.classRideTelemetry,
                 onRideEnded = { rideId ->
                     navController.navigate(Destinations.rideSummary(rideId)) {
