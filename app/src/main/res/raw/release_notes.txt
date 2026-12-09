@@ -1,4 +1,4 @@
-OpenRide 1.4: A new OpenRide mini-modal to record your ride stats when using other apps like Netflix, Zoom, Plex, a browser and others. A refreshed Settings page with the ability to set your metric units.
+RogueRide 1.4: Now RogueRide, with a dark look in teal, gold and pink, a Continue ride button, a Streaming tile, a Mountain bike list, a gear on the ride HUD, and Send to dashboard. Also a new mini-modal to record your ride stats when using other apps like Netflix, Zoom, Plex, a browser and others. A refreshed Settings page with the ability to set your metric units.
 
 Ride stats over other apps: Start a ride, then switch to any app on your tablet. All metrics get recorded and stored as a ride. Choose from a small bubble, one row of the metrics you want to see, or a larger card with averages, bests and a live graph. Drag it anywhere and pinch to zoom to the size you want. Thanks to DarkWingMcQuack for the idea.
 
