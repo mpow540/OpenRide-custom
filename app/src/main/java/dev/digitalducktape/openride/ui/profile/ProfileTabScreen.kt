@@ -344,6 +344,7 @@ fun ProfileTabScreen(
                 val auto = remember(changes, riderId) { riderId?.let(dashboardStore::autoUpload) ?: false }
                 OrSettingsRow(
                     title = "Dashboard account",
+                    pictureIcon = dev.digitalducktape.openride.R.drawable.dashboard_icon,
                     value = if (login.signedIn) "Connected · ${login.email.orEmpty()}" else "Not signed in",
                     valueColor = if (login.signedIn) OrColors.Success else OrColors.OnSurfaceMuted,
                 ) {

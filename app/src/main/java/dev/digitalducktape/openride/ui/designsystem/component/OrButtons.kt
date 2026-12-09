@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -89,6 +91,8 @@ fun OrSecondaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icon: ImageVector? = null,
+    /** A picture icon (a drawable resource) shown before the text, drawn in its own colours. */
+    pictureIcon: Int? = null,
 ) {
     // A filled grey pill, as on the stock bike software, rather than an outline.
     Button(
@@ -104,6 +108,14 @@ fun OrSecondaryButton(
         contentPadding = PaddingValues(horizontal = OrSpacing.lg),
         modifier = modifier.heightIn(min = OrSize.Button),
     ) {
+        if (pictureIcon != null) {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(pictureIcon),
+                contentDescription = null,
+                modifier = Modifier.size(OrSize.IconInline + OrSpacing.xs).padding(end = OrSpacing.xs),
+            )
+            Spacer(Modifier.width(OrSpacing.xs))
+        }
         ButtonContent(text, icon, OrType.Button, OrSize.IconInline)
     }
 }

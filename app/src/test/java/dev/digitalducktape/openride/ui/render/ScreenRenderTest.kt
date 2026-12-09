@@ -116,8 +116,20 @@ class ScreenRenderTest {
         Shell("Home") { HomeScreen(uiState = home, onStartRide = {}, onSetGoal = {}, onOpenSection = {}) }
     }
 
-    @Test fun home_light() = shot("02_home_light") {
-        Shell("Home", ThemeMode.Light) { HomeScreen(uiState = home, onStartRide = {}, onSetGoal = {}, onOpenSection = {}) }
+    @Test fun ride_summary() = shot("10_ride_summary") {
+        val r = dev.digitalducktape.openride.core.data.Ride(
+            id = 7, profileId = 1, startEpochMs = 1_765_000_000_000, durationSec = 1800, avgCadence = 82, maxCadence = 104,
+            avgPower = 178, maxPower = 341, avgResistance = 42, outputKj = 320.0, calories = 310,
+        )
+        val samples = (0 until 120).map { t ->
+            dev.digitalducktape.openride.core.data.RideSample(7, t, 80 + (t / 10) % 15, 40, 140 + (t / 7) % 90)
+        }
+        OpenRideTheme(avatarColor = rider.avatarColor) {
+            dev.digitalducktape.openride.ui.ride.RideSummaryScreen(
+                uiState = dev.digitalducktape.openride.ui.ride.RideSummaryUiState(ride = r, samples = samples),
+                onExportTcx = {}, onExportCsv = {}, onApplyFtp = {}, onDelete = {}, onDone = {},
+            )
+        }
     }
 
     @Test fun overlay_full() = shot("03_overlay_full") {

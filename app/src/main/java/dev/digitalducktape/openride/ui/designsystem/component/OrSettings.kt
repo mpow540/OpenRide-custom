@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -91,6 +92,8 @@ fun OrSettingsRow(
     value: String? = null,
     valueColor: Color = OrColors.OnSurfaceMuted,
     onClick: (() -> Unit)? = null,
+    /** A picture icon (a drawable resource) shown before the title. */
+    pictureIcon: Int? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val clickable = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
@@ -102,6 +105,14 @@ fun OrSettingsRow(
             .padding(horizontal = OrSpacing.lg, vertical = OrSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (pictureIcon != null) {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(pictureIcon),
+                contentDescription = null,
+                modifier = Modifier.size(OrSize.IconInline + OrSpacing.md).padding(end = OrSpacing.sm),
+            )
+            Spacer(Modifier.width(OrSpacing.sm))
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = OrType.Subtitle, color = OrColors.OnBackground)
             if (value != null) {

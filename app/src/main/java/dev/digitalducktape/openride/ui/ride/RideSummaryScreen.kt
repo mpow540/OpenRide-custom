@@ -188,6 +188,7 @@ fun RideSummaryScreen(
                     text = if (uiState.dashboard == DashboardSend.Sent) "Sent ✓" else "Send to dashboard",
                     onClick = onSendToDashboard,
                     enabled = uiState.dashboard == DashboardSend.Idle,
+                    pictureIcon = dev.digitalducktape.openride.R.drawable.dashboard_icon,
                 )
                 OrPrimaryButton(text = "Save", onClick = onDone)
             }
