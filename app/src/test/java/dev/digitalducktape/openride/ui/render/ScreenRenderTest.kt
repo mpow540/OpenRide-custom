@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -216,6 +219,134 @@ class ScreenRenderTest {
                 onChange = {},
                 onBack = {},
             )
+        }
+    }
+
+    // --- Mock-ups of the Dec 10 bike-test fixes -------------------------------------------------
+
+    @Test fun streaming_start_ride() = shot("11_streaming_start_ride") {
+        OpenRideTheme(avatarColor = rider.avatarColor) {
+            dev.digitalducktape.openride.ui.designsystem.ForceDarkPalette()
+            Scene {
+                Box(Modifier.fillMaxSize().padding(24.dp)) {
+                    dev.digitalducktape.openride.ui.floating.FloatingStandbyCard(
+                        onStartRide = {}, onOpenApp = {}, onClose = {}, modifier = Modifier.align(Alignment.TopEnd),
+                    )
+                    androidx.compose.material3.Text(
+                        "Over Netflix, before any ride",
+                        color = Color.White,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test fun streaming_ride_saved() = shot("12_streaming_ride_saved") {
+        OpenRideTheme(avatarColor = rider.avatarColor) {
+            dev.digitalducktape.openride.ui.designsystem.ForceDarkPalette()
+            Scene {
+                Box(Modifier.fillMaxSize().padding(24.dp)) {
+                    dev.digitalducktape.openride.ui.floating.FloatingRideSavedCard(
+                        onOpenApp = {}, onDismiss = {}, modifier = Modifier.align(Alignment.TopEnd),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test fun ride_summary_backed_up() = shot("13_ride_summary_backed_up") {
+        val r = dev.digitalducktape.openride.core.data.Ride(
+            id = 7, profileId = 1, startEpochMs = 1_765_000_000_000, durationSec = 1800, avgCadence = 82, maxCadence = 104,
+            avgPower = 178, maxPower = 341, avgResistance = 42, outputKj = 320.0, calories = 310,
+        )
+        val samples = (0 until 120).map { t ->
+            dev.digitalducktape.openride.core.data.RideSample(7, t, 80 + (t / 10) % 15, 40, 140 + (t / 7) % 90)
+        }
+        OpenRideTheme(avatarColor = rider.avatarColor) {
+            dev.digitalducktape.openride.ui.ride.RideSummaryScreen(
+                uiState = dev.digitalducktape.openride.ui.ride.RideSummaryUiState(
+                    ride = r,
+                    samples = samples,
+                    dashboard = dev.digitalducktape.openride.ui.ride.DashboardSend.Sent,
+                    dashboardNote = dev.digitalducktape.openride.ui.ride.RideSummaryViewModel.AUTO_SENT_NOTE,
+                    dashboardAuto = true,
+                ),
+                onExportTcx = {}, onExportCsv = {}, onApplyFtp = {}, onDelete = {}, onDone = {},
+            )
+        }
+    }
+
+    private fun editor(ftp: String): @Composable () -> Unit = {
+        OpenRideTheme(avatarColor = rider.avatarColor) {
+            dev.digitalducktape.openride.ui.profile.ProfileEditorScreen(
+                uiState = dev.digitalducktape.openride.ui.profile.ProfileEditorUiState(
+                    name = "Matt", avatarColor = rider.avatarColor, weightInput = "185", ftpInput = ftp,
+                ),
+                title = "New rider",
+                cameraError = null,
+                onNameChange = {}, onWeightChange = {}, onFtpChange = {}, onTakePhoto = {}, onRemovePhoto = {},
+                onColorSelected = {}, onEmojiSelected = {}, onSave = {}, onCancel = {},
+            )
+        }
+    }
+
+    @Test fun profile_with_ftp() = shot("14_profile_with_ftp", editor("210"))
+
+    @Test fun profile_without_ftp() = shot("15_profile_without_ftp", editor(""))
+
+    @Test fun just_ride_music_tucked() = shot("16_just_ride_music_tab") {
+        OpenRideTheme(avatarColor = rider.avatarColor) {
+            dev.digitalducktape.openride.ui.designsystem.ForceDarkPalette()
+            Box(Modifier.fillMaxSize().background(OrColors.Background)) {
+                dev.digitalducktape.openride.ui.ride.SlidingMusicPanel(
+                    modifier = Modifier.align(Alignment.CenterStart),
+                    initiallyOpen = false,
+                )
+                androidx.compose.material3.Text(
+                    "212 W",
+                    style = dev.digitalducktape.openride.ui.designsystem.OrType.MetricHero,
+                    color = OrColors.OnBackground,
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            }
+        }
+    }
+
+    @Test fun settings_dashboard() = shot("17_settings_dashboard") {
+        Shell("Settings") {
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxSize().padding(24.dp)) {
+                Box(Modifier.weight(1f))
+                androidx.compose.foundation.layout.Spacer(Modifier.width(24.dp))
+                dev.digitalducktape.openride.ui.profile.DashboardSettingsGroup(
+                    signedIn = true,
+                    email = "rider@example.com",
+                    autoUpload = true,
+                    onSignIn = {}, onSignOut = {}, onAutoUploadChange = {},
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+
+    @Test fun home_youtube_keeps_bar() = shot("18_youtube_with_bottom_bar") {
+        OpenRideTheme(avatarColor = rider.avatarColor) {
+            Column(Modifier.fillMaxSize().background(OrColors.Background)) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    YouTubeSearchScreen(
+                        state = YouTubeSearchUiState(recents = listOf("45 minute climb ride"), saved = saved),
+                        onQueryChange = {}, onSubmit = {}, onRecent = {}, onRemoveRecent = {}, onClear = {},
+                        onKind = {}, onLength = {}, onSelect = {}, onStart = {}, onToggleSaved = {}, sourceFor = { null },
+                        onAdd = {}, onEditKey = {}, onBack = {},
+                    )
+                }
+                OrNavBar {
+                    OrNavBarItem("Home", OrIcons.Home, selected = true, onClick = {}, divider = false)
+                    OrNavBarItem("Classes", OrIcons.Classes, selected = false, onClick = {})
+                    OrNavBarItem("History", OrIcons.History, selected = false, onClick = {})
+                    OrNavBarItem("Settings", OrIcons.Settings, selected = false, onClick = {})
+                }
+            }
         }
     }
 }

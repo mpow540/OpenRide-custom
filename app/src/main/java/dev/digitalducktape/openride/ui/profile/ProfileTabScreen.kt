@@ -337,42 +337,24 @@ fun ProfileTabScreen(
                 )
             }
 
-            OrSettingsGroup(
-                title = "Dashboard",
-                stripe = OrColors.Teal,
-                headerIcon = dev.digitalducktape.openride.R.drawable.dashboard_icon,
-            ) {
+            run {
                 val riderId = activeProfile?.id
                 val changes by dashboardStore.changes.collectAsState()
                 val login = remember(changes, riderId) { riderId?.let(dashboardStore::login) ?: dev.digitalducktape.openride.core.dashboard.DashboardLogin() }
                 val auto = remember(changes, riderId) { riderId?.let(dashboardStore::autoUpload) ?: false }
-                OrSettingsRow(
-                    title = "Dashboard account",
-                    value = if (login.signedIn) "Connected · ${login.email.orEmpty()}" else "Not signed in",
-                    valueColor = if (login.signedIn) OrColors.Success else OrColors.OnSurfaceMuted,
-                ) {
-                    if (login.signedIn) {
-                        OrSecondaryButton(text = "Sign out", onClick = { riderId?.let { dashboardStore.setLogin(it, null) } })
-                    } else {
-                        OrSecondaryButton(text = "Sign in", onClick = { showDashboardSignIn = true })
-                    }
-                }
-                OrSettingsDivider()
-                OrSettingsRow(
-                    title = "Upload rides automatically",
-                    value = "Sends each ride as soon as it ends",
-                ) {
-                    OrSwitch(
-                        checked = auto,
-                        onCheckedChange = { on ->
-                            if (riderId != null) {
-                                if (on && !login.signedIn) showDashboardSignIn = true
-                                else dashboardStore.setAutoUpload(riderId, on)
-                            }
-                        },
-                        contentDescription = "Upload rides automatically",
-                    )
-                }
+                DashboardSettingsGroup(
+                    signedIn = login.signedIn,
+                    email = login.email,
+                    autoUpload = auto,
+                    onSignIn = { showDashboardSignIn = true },
+                    onSignOut = { riderId?.let { dashboardStore.setLogin(it, null) } },
+                    onAutoUploadChange = { on ->
+                        if (riderId != null) {
+                            if (on && !login.signedIn) showDashboardSignIn = true
+                            else dashboardStore.setAutoUpload(riderId, on)
+                        }
+                    },
+                )
             }
         }
     }
@@ -449,5 +431,41 @@ fun ProfileTabScreen(
 private fun InfoButton(contentDescription: String, onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.size(OrSize.TouchMin)) {
         Icon(OrIcons.Info, contentDescription = contentDescription, tint = OrColors.OnSurfaceMuted)
+    }
+}
+
+
+/** Settings' Dashboard group: the account (sign in or out) and the auto-upload switch. */
+@Composable
+internal fun DashboardSettingsGroup(
+    signedIn: Boolean,
+    email: String?,
+    autoUpload: Boolean,
+    onSignIn: () -> Unit,
+    onSignOut: () -> Unit,
+    onAutoUploadChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OrSettingsGroup(
+        title = "Dashboard",
+        stripe = OrColors.Teal,
+        headerIcon = dev.digitalducktape.openride.R.drawable.dashboard_icon,
+        modifier = modifier,
+    ) {
+        OrSettingsRow(
+            title = "Dashboard account",
+            value = if (signedIn) "Connected · ${email.orEmpty()}" else "Not signed in",
+            valueColor = if (signedIn) OrColors.Success else OrColors.OnSurfaceMuted,
+        ) {
+            if (signedIn) OrSecondaryButton(text = "Sign out", onClick = onSignOut)
+            else OrSecondaryButton(text = "Sign in", onClick = onSignIn)
+        }
+        OrSettingsDivider()
+        OrSettingsRow(
+            title = "Upload rides automatically",
+            value = "Sends each ride as soon as it ends",
+        ) {
+            OrSwitch(checked = autoUpload, onCheckedChange = onAutoUploadChange, contentDescription = "Upload rides automatically")
+        }
     }
 }

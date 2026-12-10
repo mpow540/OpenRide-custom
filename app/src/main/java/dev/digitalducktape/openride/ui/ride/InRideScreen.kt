@@ -155,9 +155,9 @@ fun InRideScreen(
 
 /** The Just Ride music panel, tucked to a tab at the left edge or slid out beside the output. */
 @Composable
-private fun SlidingMusicPanel(modifier: Modifier = Modifier) {
+internal fun SlidingMusicPanel(modifier: Modifier = Modifier, initiallyOpen: Boolean? = null) {
     val monitor = dev.digitalducktape.openride.ui.music.LocalNowPlaying.current
-    val startOpen = remember { monitor?.nowPlaying?.value != null }
+    val startOpen = remember { initiallyOpen ?: (monitor?.nowPlaying?.value != null) }
     var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(startOpen) }
     Box(modifier = modifier) {
         androidx.compose.animation.AnimatedVisibility(
