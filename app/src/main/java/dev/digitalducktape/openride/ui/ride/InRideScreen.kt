@@ -1,6 +1,9 @@
 package dev.digitalducktape.openride.ui.ride
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -109,11 +112,9 @@ fun InRideScreen(
 
             // The rider's music, beside the output: the space either side of it is otherwise
             // empty, so the panel can be read and tapped from the saddle (rider's ask, 2026-10-27).
-            NowPlayingPanel(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = OrSpacing.ScreenGutter),
-            )
+            // It slides off to the left edge as a small ♪ tab and back out with a tap (rider's
+            // bike test, 2026-12-09): out when music is already playing, tucked away otherwise.
+            SlidingMusicPanel(modifier = Modifier.align(Alignment.CenterStart))
 
             OutputHero(
                 uiState = uiState,
@@ -151,6 +152,63 @@ fun InRideScreen(
         )
     }
 }
+
+/** The Just Ride music panel, tucked to a tab at the left edge or slid out beside the output. */
+@Composable
+private fun SlidingMusicPanel(modifier: Modifier = Modifier) {
+    val monitor = dev.digitalducktape.openride.ui.music.LocalNowPlaying.current
+    val startOpen = remember { monitor?.nowPlaying?.value != null }
+    var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(startOpen) }
+    Box(modifier = modifier) {
+        androidx.compose.animation.AnimatedVisibility(
+            visible = open,
+            enter = androidx.compose.animation.slideInHorizontally { -it } + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.slideOutHorizontally { -it } + androidx.compose.animation.fadeOut(),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NowPlayingPanel(modifier = Modifier.padding(start = OrSpacing.ScreenGutter))
+                androidx.compose.material3.Icon(
+                    imageVector = dev.digitalducktape.openride.ui.designsystem.OrIcons.Chevron,
+                    contentDescription = "Tuck the music away",
+                    tint = OrColors.OnSurfaceMuted,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .pointingLeft()
+                        .tapToToggle { open = false }
+                        .padding(10.dp),
+                )
+            }
+        }
+        if (!open) {
+            Row(
+                modifier = Modifier
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp))
+                    .background(OrColors.Surface)
+                    .tapToToggle { open = true }
+                    .padding(start = OrSpacing.md, end = OrSpacing.sm, top = OrSpacing.md, bottom = OrSpacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.Icon(
+                    imageVector = dev.digitalducktape.openride.ui.designsystem.OrIcons.MusicNote,
+                    contentDescription = "Show music",
+                    tint = OrColors.Accent,
+                    modifier = Modifier.size(28.dp),
+                )
+                androidx.compose.material3.Icon(
+                    imageVector = dev.digitalducktape.openride.ui.designsystem.OrIcons.Chevron,
+                    contentDescription = null,
+                    tint = OrColors.OnSurfaceMuted,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+        }
+    }
+}
+
+private fun Modifier.pointingLeft(): Modifier = this.then(Modifier.graphicsLayer(rotationZ = 180f))
+
+private fun Modifier.tapToToggle(onClick: () -> Unit): Modifier =
+    this.then(Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick))
 
 /**
  * Opens the ride's summary once it has finished, wherever it was ended: this screen's End
