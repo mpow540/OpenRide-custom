@@ -12,6 +12,12 @@ enum class OverlayContent {
 
     /** "Ride saved", after the rider ended the ride from the card. */
     Saved,
+
+    /**
+     * A streaming app was opened from the Streaming tile with no ride yet: a small Start ride
+     * button, and a way back to RogueRide (rider's bike test, 2026-12-09).
+     */
+    Standby,
 }
 
 /** The overlay service's next step. */
@@ -36,6 +42,8 @@ object RideOverlayPolicy {
      * @param permitted Android's "display over other apps" permission is granted.
      * @param hidden the rider closed the card; it comes back the next time they leave OpenRide.
      * @param endedHere the rider ended the ride from the card, so it says the ride was saved.
+     * @param standby a streaming app was opened from the Streaming tile and the rider hasn't come
+     *   back to RogueRide since: with no ride recording, the card offers Start ride.
      */
     fun decide(
         state: RideSessionState,
@@ -45,6 +53,7 @@ object RideOverlayPolicy {
         permitted: Boolean,
         hidden: Boolean,
         endedHere: Boolean,
+        standby: Boolean = false,
     ): OverlayDecision {
         val canShow = !appInFront && enabled && permitted
         return when {
@@ -52,6 +61,8 @@ object RideOverlayPolicy {
                 OverlayDecision.Show(if (canShow && !hidden) OverlayContent.Metrics else OverlayContent.None)
             // Ending from the card: say so until the rider opens OpenRide (which shows the summary).
             state is RideSessionState.Finished && endedHere && canShow -> OverlayDecision.Show(OverlayContent.Saved)
+            // Nothing recording yet (or the last ride is saved): Start ride, and back to the app.
+            standby && !isGameRide -> OverlayDecision.Show(if (canShow && !hidden) OverlayContent.Standby else OverlayContent.None)
             else -> OverlayDecision.StopService
         }
     }

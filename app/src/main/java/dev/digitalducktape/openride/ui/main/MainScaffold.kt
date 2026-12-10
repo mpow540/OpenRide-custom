@@ -220,6 +220,12 @@ fun MainScaffold(
             onDismissUpdate = { appContainer.dismissUpdateBanner() },
         )
         ReportScreenViews(innerNavController, appContainer.telemetry, appContainer.screenViewGate)
+        // A ride started and ended from the floating card over a streaming app comes back to
+        // its summary here, as a ride ended on the ride screen does.
+        val rideState by appContainer.rideSessionManager.state.collectAsState()
+        dev.digitalducktape.openride.ui.ride.ShowSummaryWhenFinished(rideState) { rideId ->
+            outerNavController.navigate(Destinations.rideSummary(rideId)) { launchSingleTop = true }
+        }
         var showStreamingPicker by remember { mutableStateOf(false) }
         NavHost(
             navController = innerNavController,
@@ -239,10 +245,15 @@ fun MainScaffold(
                         onDismiss = { showStreamingPicker = false },
                         onPick = { app ->
                             showStreamingPicker = false
-                            if (homeViewModel.rideUnderway() || homeViewModel.startQuickRide()) {
+                            // No ride starts by itself (rider's bike test, 2026-12-09): a ride
+                            // already underway carries on, otherwise the floating card offers
+                            // Start ride over the streaming app, and a way back here.
+                            if (homeViewModel.rideUnderway()) {
                                 outerNavController.navigate(Destinations.InRide)
-                                StreamingLauncher.launch(context, app)
+                            } else {
+                                dev.digitalducktape.openride.overlay.RideOverlayService.startStandby(context)
                             }
+                            StreamingLauncher.launch(context, app)
                         },
                     )
                 }

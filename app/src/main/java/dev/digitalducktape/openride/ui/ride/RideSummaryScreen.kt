@@ -75,6 +75,14 @@ fun RideSummaryRoute(
     var confirmDelete by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { viewModel.load() }
+    // Back does what Save does: the ride is already kept, and leaving clears the finished
+    // ride so Home doesn't bring this summary straight back.
+    androidx.activity.compose.BackHandler {
+        scope.launch {
+            viewModel.save()
+            onDismiss()
+        }
+    }
 
     RideSummaryScreen(
         uiState = RideSummaryUiState(ride, samples, gameBadge, gameResults, suggestedFtp, ftpApplied, dashboard, dashboardNote, dashboardAuto),

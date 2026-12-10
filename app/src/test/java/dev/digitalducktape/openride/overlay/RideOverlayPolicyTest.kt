@@ -22,7 +22,21 @@ class RideOverlayPolicyTest {
         permitted: Boolean = true,
         hidden: Boolean = false,
         endedHere: Boolean = false,
-    ) = RideOverlayPolicy.decide(state, isGameRide, appInFront, enabled, permitted, hidden, endedHere)
+        standby: Boolean = false,
+    ) = RideOverlayPolicy.decide(state, isGameRide, appInFront, enabled, permitted, hidden, endedHere, standby)
+
+    @Test
+    fun `a streaming app opened with no ride offers Start ride instead of starting one`() {
+        assertEquals(OverlayDecision.Show(OverlayContent.Standby), decide(state = RideSessionState.Idle, standby = true))
+        // Once a ride starts from it, the metrics take over.
+        assertEquals(OverlayDecision.Show(OverlayContent.Metrics), decide(state = RideSessionState.Active, standby = true))
+        // A ride ended from the card says it was saved, then Start ride comes back.
+        assertEquals(OverlayDecision.Show(OverlayContent.Saved), decide(state = finished, endedHere = true, standby = true))
+        assertEquals(OverlayDecision.Show(OverlayContent.Standby), decide(state = finished, standby = true))
+        // RogueRide in front: nothing floats, but the service stays for the next time it's left.
+        assertEquals(OverlayDecision.Show(OverlayContent.None), decide(state = RideSessionState.Idle, standby = true, appInFront = true))
+        assertEquals(OverlayDecision.StopService, decide(state = RideSessionState.Idle))
+    }
 
     @Test
     fun `the service runs for a recording app ride, paused or not, but never a games visit`() {

@@ -50,6 +50,7 @@ import dev.digitalducktape.openride.ui.floating.FloatingMetricsCard
 import dev.digitalducktape.openride.ui.floating.FloatingMetricsState
 import dev.digitalducktape.openride.ui.floating.FloatingScale
 import dev.digitalducktape.openride.ui.floating.FloatingRideSavedCard
+import dev.digitalducktape.openride.ui.floating.FloatingStandbyCard
 import dev.digitalducktape.openride.ui.floating.toFloatingMetrics
 import dev.digitalducktape.openride.ui.ride.LiveRideFeed
 import dev.digitalducktape.openride.ui.theme.OpenRideTheme
@@ -137,12 +138,23 @@ class RideOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
             .map { it.isAtLeast(Lifecycle.State.STARTED) }
             .distinctUntilChanged()
 
+        val standby = container.streamingStandby
         scope.launch {
-            // Hidden lasts until the rider next leaves OpenRide.
-            appInFront.collect { if (it) hidden.value = false }
+            // Hidden lasts until the rider next leaves OpenRide. Standby (Start ride over a
+            // streaming app) lasts until the rider comes back to RogueRide after leaving it.
+            var leftApp = false
+            appInFront.collect { inFront ->
+                if (inFront) {
+                    hidden.value = false
+                    if (leftApp) standby.value = false
+                } else {
+                    leftApp = true
+                }
+            }
         }
+        val cardFlags = combine(hidden, endedHere, standby) { isHidden, ended, isStandby -> Triple(isHidden, ended, isStandby) }
         scope.launch {
-            combine(rides.state, appInFront, settings.prefs, hidden, endedHere) { state, inFront, prefs, isHidden, ended ->
+            combine(rides.state, appInFront, settings.prefs, cardFlags) { state, inFront, prefs, flags ->
                 RideOverlayPolicy.decide(
                     state = state,
                     isGameRide = rides.isGameRide,
@@ -150,8 +162,9 @@ class RideOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                     enabled = prefs.enabled,
                     // Read each time: the rider grants it in Android's settings, outside the app.
                     permitted = Settings.canDrawOverlays(this@RideOverlayService),
-                    hidden = isHidden,
-                    endedHere = ended,
+                    hidden = flags.first,
+                    endedHere = flags.second,
+                    standby = flags.third,
                 )
             }.distinctUntilChanged().collect(::apply)
         }
@@ -323,9 +336,28 @@ class RideOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
                     ),
                 )
                 OverlayContent.Saved -> FloatingRideSavedCard(onOpenApp = ::openApp, onDismiss = { endedHere.value = false })
+                OverlayContent.Standby -> FloatingStandbyCard(
+                    onStartRide = ::startRideFromCard,
+                    onOpenApp = ::openApp,
+                    onClose = { hidden.value = true },
+                )
                 OverlayContent.None -> Unit
             }
         }
+    }
+
+    /** Start ride on the standby card: a Just Ride for the active rider, recorded behind the streaming app. */
+    private fun startRideFromCard() {
+        val container = appContainer
+        val profileId = container.activeProfileHolder.activeProfileId.value ?: return openApp()
+        endedHere.value = false
+        // A ride ended here earlier is already saved; clear it so the new one can start.
+        rides.reset()
+        rides.start(
+            profileId,
+            entry = dev.digitalducktape.openride.core.telemetry.RideEntry.HOME_QUICK_START,
+            route = container.routeHolder.activeRoute.value != null,
+        )
     }
 
     /** Runs a card action, noting for usage metrics that the rider used the card this ride. */
@@ -489,6 +521,15 @@ class RideOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         private const val NOTIFICATION_ID = 100
         private const val ACTION_SHOW = "dev.digitalducktape.openride.overlay.SHOW"
         private const val EDGE_MARGIN_DP = 24
+
+        /**
+         * Starts the service with no ride, for a streaming app about to open from the Streaming
+         * tile: its card offers Start ride (the app is still in front, so Android allows it).
+         */
+        fun startStandby(context: Context) {
+            context.appContainer.streamingStandby.value = true
+            start(context)
+        }
 
         /** Starts the service for a ride that has just begun (the app is in front, so Android allows it). */
         fun start(context: Context) {

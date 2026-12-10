@@ -161,6 +161,24 @@ fun FloatingRideSavedCard(onOpenApp: (() -> Unit)?, onDismiss: () -> Unit, modif
     }
 }
 
+/**
+ * Over a streaming app opened from the Streaming tile, before any ride (rider's bike test,
+ * 2026-12-09): a small Start ride button, a way back to RogueRide, and close. Nothing records
+ * until the rider taps Start ride.
+ */
+@Composable
+fun FloatingStandbyCard(onStartRide: () -> Unit, onOpenApp: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.cardSurface().padding(start = OrSpacing.sm, end = OrSpacing.xs, top = OrSpacing.xs, bottom = OrSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm),
+    ) {
+        OrAccentButton(text = "Start ride", onClick = onStartRide)
+        CardIcon(OrIcons.OpenApp, "Open RogueRide", onOpenApp)
+        CardIcon(OrIcons.Close, "Hide", onClose)
+    }
+}
+
 // --- Type scale ---------------------------------------------------------------------------------
 // One hierarchy across the three views: a big number, a smaller unit beside it, a quiet label.
 

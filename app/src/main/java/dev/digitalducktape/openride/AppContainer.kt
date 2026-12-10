@@ -257,6 +257,12 @@ class AppContainer(private val applicationContext: Context) {
     /** The floating metrics overlay's settings (#100): on/off, and where and how the rider left the card. */
     val rideOverlaySettings: RideOverlaySettings by lazy { SharedPrefsRideOverlaySettings(applicationContext) }
 
+    /**
+     * True from opening a streaming app on the Streaming tile until the rider is back in
+     * RogueRide: the floating card offers Start ride rather than a ride starting by itself.
+     */
+    val streamingStandby = MutableStateFlow(false)
+
     /** Miles or kilometres, for the whole app (#103). */
     val unitsSettings: UnitsSettings by lazy { SharedPrefsUnitsSettings(applicationContext) }
 
