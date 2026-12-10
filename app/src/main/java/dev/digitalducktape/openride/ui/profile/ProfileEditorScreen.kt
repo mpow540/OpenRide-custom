@@ -6,6 +6,10 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import dev.digitalducktape.openride.ui.designsystem.OrShapes
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -190,7 +194,12 @@ fun ProfileEditorScreen(
                     onEmojiSelected = onEmojiSelected,
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
-                OrTile(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                OrTile(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
                     OrEyebrow(text = "Rider", modifier = Modifier.padding(bottom = OrSpacing.md))
                     OrTextField(
                         value = uiState.name,
@@ -217,14 +226,53 @@ fun ProfileEditorScreen(
                         modifier = Modifier.fillMaxWidth().padding(top = OrSpacing.sm),
                     )
                     Text(
-                        text = "Weight sharpens calorie estimates; FTP sets your power zones.",
+                        text = "Weight sharpens calorie estimates; FTP sets your power zones. " +
+                            "Without an FTP, the FTP bar doesn't show on your ride HUD.",
                         style = OrType.Caption,
                         color = OrColors.OnSurfaceMuted,
                         modifier = Modifier.padding(top = OrSpacing.sm),
                     )
+                    FtpBarPreview(ftpInput = uiState.ftpInput, modifier = Modifier.padding(top = OrSpacing.md))
                 }
             }
         }
+    }
+}
+
+/**
+ * What the FTP bar on the ride HUD looks like: the zone and % of FTP over the zone bar, drawn at
+ * three quarters of the FTP typed in (or of 200 W before one is). Dimmed until there is an FTP,
+ * since without one the bar doesn't show on the ride.
+ */
+@Composable
+private fun FtpBarPreview(ftpInput: String, modifier: Modifier = Modifier) {
+    val ftp = ftpInput.toIntOrNull()?.takeIf { it > 0 }
+    val shownFtp = ftp ?: 200
+    val watts = shownFtp * 3 / 4
+    androidx.compose.foundation.layout.Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .alpha(if (ftp != null) 1f else 0.45f)
+            .clip(OrShapes.Small)
+            .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f))
+            .padding(horizontal = OrSpacing.md, vertical = OrSpacing.sm),
+    ) {
+        Row {
+            Text(text = "ZONE 3", style = OrType.Eyebrow, color = androidx.compose.ui.graphics.Color.White)
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            Text(text = "75% FTP", style = OrType.Eyebrow, color = androidx.compose.ui.graphics.Color.White)
+        }
+        dev.digitalducktape.openride.ui.ride.ZoneBar(
+            watts = watts,
+            ftp = shownFtp,
+            showThresholds = false,
+            modifier = Modifier.padding(top = OrSpacing.xs, bottom = OrSpacing.xs),
+        )
+        Text(
+            text = if (ftp != null) "Your ride HUD's FTP bar" else "Add your FTP to see this bar on your rides",
+            style = OrType.Caption,
+            color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.75f),
+        )
     }
 }
 
