@@ -31,6 +31,7 @@ class DashboardUploader(
                 store.setLogin(profile.id, login)
             }
             api.uploadRide(login.accessToken!!, rideJson(profile, ride, samples))
+            store.markSent(profile.id, ride.startEpochMs)
             UploadResult.Sent
         } catch (e: java.io.IOException) {
             UploadResult.Failed(e.message ?: "Couldn't reach the dashboard")

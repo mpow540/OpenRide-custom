@@ -69,7 +69,13 @@ class SupabaseDashboardApi(
             val code = c.responseCode
             if (code in 200..299) return c.inputStream.bufferedReader().use { it.readText() }
             if (wrongLogin && (code == 400 || code == 401)) throw IOException("That email or password didn't work")
-            throw IOException("Dashboard answered $code")
+            throw IOException(
+                when (code) {
+                    401 -> "Your dashboard sign-in has run out. Sign in again in Settings"
+                    403 -> "The dashboard turned the ride away (403). Check its bike_rides permissions"
+                    else -> "Dashboard answered $code"
+                },
+            )
         } finally {
             c.disconnect()
         }

@@ -61,6 +61,7 @@ fun DashboardSignInDialog(
                     label = "Dashboard password",
                     error = error,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    password = true,
                 )
             }
         },

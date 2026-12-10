@@ -9,6 +9,7 @@ import dev.digitalducktape.openride.core.export.CsvExporter
 import dev.digitalducktape.openride.core.export.TcxExporter
 import dev.digitalducktape.openride.core.ride.FtpEstimator
 import dev.digitalducktape.openride.core.ride.RideSessionManager
+import dev.digitalducktape.openride.core.ride.RideSessionState
 import dev.digitalducktape.openride.core.telemetry.DeletedRideType
 import dev.digitalducktape.openride.core.telemetry.ExportFormat
 import dev.digitalducktape.openride.core.telemetry.NoOpTelemetry
@@ -61,25 +62,43 @@ class RideSummaryViewModel(
         val result = uploader.upload(profile, ride, _samples.value)
         _dashboard.value = if (result is dev.digitalducktape.openride.core.dashboard.UploadResult.Sent) DashboardSend.Sent else DashboardSend.Idle
         _dashboardNote.value = when (result) {
-            is dev.digitalducktape.openride.core.dashboard.UploadResult.Sent -> if (automatic) "Uploaded to dashboard" else null
-            is dev.digitalducktape.openride.core.dashboard.UploadResult.Failed -> result.message
-            else -> null
+            is dev.digitalducktape.openride.core.dashboard.UploadResult.Sent ->
+                if (automatic) AUTO_SENT_NOTE else "Sent to your dashboard"
+            is dev.digitalducktape.openride.core.dashboard.UploadResult.Failed -> "Not sent: ${result.message}"
+            is dev.digitalducktape.openride.core.dashboard.UploadResult.NotSignedIn -> "Sign in to your dashboard to send this ride"
         }
         return result
     }
 
     fun saveDashboardLogin(login: dev.digitalducktape.openride.core.dashboard.DashboardLogin) {
         _ride.value?.let { dashboardStore?.setLogin(it.profileId, login) }
+        _dashboardNote.value = "Signed in to your dashboard as ${login.email.orEmpty()}"
     }
 
-    /** Save: the ride is already kept, so this sends it first when the rider has auto-upload on. */
-    suspend fun save() {
-        val ride = _ride.value
-        if (ride != null && _dashboard.value != DashboardSend.Sent &&
-            dashboardStore?.autoUpload(ride.profileId) == true && dashboardStore.login(ride.profileId).signedIn
-        ) {
+    /**
+     * Shows a ride that already reached the dashboard as sent, and sends a ride that has just
+     * ended straight away when the rider has auto-upload on, so the button says so before Save.
+     */
+    private suspend fun syncDashboard(justFinished: Boolean) {
+        val ride = _ride.value ?: return
+        val store = dashboardStore ?: return
+        if (store.isSent(ride.profileId, ride.startEpochMs)) {
+            _dashboard.value = DashboardSend.Sent
+            _autoUploaded.value = store.autoUpload(ride.profileId)
+            return
+        }
+        if (justFinished && store.autoUpload(ride.profileId) && store.login(ride.profileId).signedIn) {
+            _autoUploaded.value = true
             sendToDashboard(automatic = true)
         }
+    }
+
+    private val _autoUploaded = MutableStateFlow(false)
+    /** `true` when auto-upload is what sends (or sent) this ride, so the button reads as automatic. */
+    val autoUploaded: StateFlow<Boolean> = _autoUploaded.asStateFlow()
+
+    /** Save: the ride is already kept (and, with auto-upload on, already sent when it loaded). */
+    suspend fun save() {
         dismiss()
     }
 
@@ -106,11 +125,13 @@ class RideSummaryViewModel(
     val ftpApplied: StateFlow<Boolean> = _ftpApplied.asStateFlow()
 
     suspend fun load() {
+        val justFinished = (rideSessionManager.state.value as? RideSessionState.Finished)?.ride?.id == rideId
         _ride.value = rideRepository.getRide(rideId)
         _samples.value = rideRepository.getSamples(rideId)
         _gameBadge.value = GameLabels.planBadge(_ride.value?.gamePlan)
         _gameResults.value = GameLabels.resultRows(rideRepository.getGameResults(rideId))
         _suggestedFtp.value = FtpEstimator.estimateFtp(_samples.value)
+        syncDashboard(justFinished)
     }
 
     /**
@@ -168,5 +189,9 @@ class RideSummaryViewModel(
      */
     fun dismiss() {
         rideSessionManager.reset()
+    }
+
+    companion object {
+        const val AUTO_SENT_NOTE = "Backed up to your dashboard automatically"
     }
 }

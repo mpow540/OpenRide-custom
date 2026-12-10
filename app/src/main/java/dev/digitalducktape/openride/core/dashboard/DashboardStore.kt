@@ -22,11 +22,15 @@ interface DashboardStore {
     fun setLogin(profileId: Long, login: DashboardLogin?)
     fun autoUpload(profileId: Long): Boolean
     fun setAutoUpload(profileId: Long, on: Boolean)
+    /** Whether the ride that started at [rideStartMs] has already reached the dashboard. */
+    fun isSent(profileId: Long, rideStartMs: Long): Boolean
+    fun markSent(profileId: Long, rideStartMs: Long)
 }
 
 class InMemoryDashboardStore : DashboardStore {
     private val logins = mutableMapOf<Long, DashboardLogin>()
     private val autos = mutableMapOf<Long, Boolean>()
+    private val sent = mutableSetOf<String>()
     private val state = MutableStateFlow(0)
     override val changes: StateFlow<Int> = state.asStateFlow()
     override fun login(profileId: Long) = logins[profileId] ?: DashboardLogin()
@@ -38,6 +42,10 @@ class InMemoryDashboardStore : DashboardStore {
     override fun setAutoUpload(profileId: Long, on: Boolean) {
         autos[profileId] = on
         state.value++
+    }
+    override fun isSent(profileId: Long, rideStartMs: Long) = "$profileId-$rideStartMs" in sent
+    override fun markSent(profileId: Long, rideStartMs: Long) {
+        sent += "$profileId-$rideStartMs"
     }
 }
 
@@ -72,5 +80,11 @@ class SharedPrefsDashboardStore(context: Context) : DashboardStore {
     override fun setAutoUpload(profileId: Long, on: Boolean) {
         prefs.edit().putBoolean("auto_$profileId", on).apply()
         state.value++
+    }
+
+    override fun isSent(profileId: Long, rideStartMs: Long) = prefs.getBoolean("sent_${profileId}_$rideStartMs", false)
+
+    override fun markSent(profileId: Long, rideStartMs: Long) {
+        prefs.edit().putBoolean("sent_${profileId}_$rideStartMs", true).apply()
     }
 }

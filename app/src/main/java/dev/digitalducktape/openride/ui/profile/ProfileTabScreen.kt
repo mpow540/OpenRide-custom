@@ -337,14 +337,17 @@ fun ProfileTabScreen(
                 )
             }
 
-            OrSettingsGroup(title = "Dashboard", stripe = OrColors.Teal) {
+            OrSettingsGroup(
+                title = "Dashboard",
+                stripe = OrColors.Teal,
+                headerIcon = dev.digitalducktape.openride.R.drawable.dashboard_icon,
+            ) {
                 val riderId = activeProfile?.id
                 val changes by dashboardStore.changes.collectAsState()
                 val login = remember(changes, riderId) { riderId?.let(dashboardStore::login) ?: dev.digitalducktape.openride.core.dashboard.DashboardLogin() }
                 val auto = remember(changes, riderId) { riderId?.let(dashboardStore::autoUpload) ?: false }
                 OrSettingsRow(
                     title = "Dashboard account",
-                    pictureIcon = dev.digitalducktape.openride.R.drawable.dashboard_icon,
                     value = if (login.signedIn) "Connected · ${login.email.orEmpty()}" else "Not signed in",
                     valueColor = if (login.signedIn) OrColors.Success else OrColors.OnSurfaceMuted,
                 ) {
@@ -357,7 +360,7 @@ fun ProfileTabScreen(
                 OrSettingsDivider()
                 OrSettingsRow(
                     title = "Upload rides automatically",
-                    value = "Sends each ride when you tap Save",
+                    value = "Sends each ride as soon as it ends",
                 ) {
                     OrSwitch(
                         checked = auto,

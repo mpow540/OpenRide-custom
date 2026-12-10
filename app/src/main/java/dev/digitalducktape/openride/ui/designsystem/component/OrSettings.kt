@@ -44,16 +44,26 @@ fun OrSettingsGroup(
     modifier: Modifier = Modifier,
     /** The section's stripe and heading colour (pink Rider, gold Classes & music, teal the rest). */
     stripe: Color = OrColors.Accent,
+    /** A picture icon (a drawable resource) at the right end of the heading, above the card. */
+    headerIcon: Int? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier = modifier) {
         Row(
-            modifier = Modifier.padding(start = OrSpacing.md, bottom = OrSpacing.sm),
+            modifier = Modifier.fillMaxWidth().padding(start = OrSpacing.md, end = OrSpacing.md, bottom = OrSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.width(4.dp).height(14.dp).clip(OrShapes.Medium).background(stripe))
             Box(Modifier.width(OrSpacing.sm))
             OrEyebrow(text = title)
+            if (headerIcon != null) {
+                Spacer(Modifier.weight(1f))
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(headerIcon),
+                    contentDescription = null,
+                    modifier = Modifier.size(OrSize.IconInline + OrSpacing.xs),
+                )
+            }
         }
         Column(
             modifier = Modifier

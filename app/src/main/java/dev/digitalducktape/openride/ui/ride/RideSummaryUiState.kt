@@ -23,7 +23,16 @@ data class RideSummaryUiState(
     val dashboard: DashboardSend = DashboardSend.Idle,
     /** Why the last send failed, or an "Uploaded to dashboard" note after an automatic one. */
     val dashboardNote: String? = null,
+    /** Auto-upload sends this ride, so the button reads "Backed up" rather than offering to send. */
+    val dashboardAuto: Boolean = false,
 ) {
+    /** The dashboard button's words for where the send stands. */
+    val dashboardButtonText: String get() = when (dashboard) {
+        DashboardSend.Sent -> if (dashboardAuto) "Backed up ✓" else "Sent ✓"
+        DashboardSend.Sending -> if (dashboardAuto) "Backing up…" else "Sending…"
+        DashboardSend.Idle -> "Send to dashboard"
+    }
+
     /** The tabs to offer: heart rate only when the ride recorded any. */
     val metrics: List<RideMetric> get() = RideMetric.available(samples)
 

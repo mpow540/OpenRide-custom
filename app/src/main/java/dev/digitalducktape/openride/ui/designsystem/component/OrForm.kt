@@ -69,6 +69,8 @@ fun OrTextField(
     enabled: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    /** Shows dots instead of the characters typed, for a password. */
+    password: Boolean = false,
 ) {
     Column(modifier = modifier) {
         if (label != null) {
@@ -79,7 +81,7 @@ fun OrTextField(
                 modifier = Modifier.padding(bottom = OrSpacing.xs),
             )
         }
-        OrOutlinedField(value, onValueChange, Modifier.fillMaxWidth(), placeholder, error, enabled, keyboardOptions, keyboardActions)
+        OrOutlinedField(value, onValueChange, Modifier.fillMaxWidth(), placeholder, error, enabled, keyboardOptions, keyboardActions, password)
     }
 }
 
@@ -93,6 +95,7 @@ private fun OrOutlinedField(
     enabled: Boolean,
     keyboardOptions: KeyboardOptions,
     keyboardActions: KeyboardActions,
+    password: Boolean = false,
 ) {
     OutlinedTextField(
         value = value,
@@ -107,6 +110,11 @@ private fun OrOutlinedField(
         supportingText = { Text(text = error ?: "", style = OrType.Caption) },
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
+        visualTransformation = if (password) {
+            androidx.compose.ui.text.input.PasswordVisualTransformation()
+        } else {
+            androidx.compose.ui.text.input.VisualTransformation.None
+        },
         colors = orTextFieldColors(),
     )
 }

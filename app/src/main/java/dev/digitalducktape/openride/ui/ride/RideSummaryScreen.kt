@@ -68,6 +68,7 @@ fun RideSummaryRoute(
     val gameResults by viewModel.gameResults.collectAsStateWithLifecycle()
     val dashboard by viewModel.dashboard.collectAsStateWithLifecycle()
     val dashboardNote by viewModel.dashboardNote.collectAsStateWithLifecycle()
+    val dashboardAuto by viewModel.autoUploaded.collectAsStateWithLifecycle()
     var showSignIn by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -76,7 +77,7 @@ fun RideSummaryRoute(
     LaunchedEffect(Unit) { viewModel.load() }
 
     RideSummaryScreen(
-        uiState = RideSummaryUiState(ride, samples, gameBadge, gameResults, suggestedFtp, ftpApplied, dashboard, dashboardNote),
+        uiState = RideSummaryUiState(ride, samples, gameBadge, gameResults, suggestedFtp, ftpApplied, dashboard, dashboardNote, dashboardAuto),
         onExportTcx = {
             val id = ride?.id
             viewModel.tcxContent()?.let { tcx ->
@@ -185,7 +186,7 @@ fun RideSummaryScreen(
                 OrSecondaryButton(text = "Export TCX", onClick = onExportTcx)
                 OrSecondaryButton(text = "Export CSV", onClick = onExportCsv)
                 OrSecondaryButton(
-                    text = if (uiState.dashboard == DashboardSend.Sent) "Sent ✓" else "Send to dashboard",
+                    text = uiState.dashboardButtonText,
                     onClick = onSendToDashboard,
                     enabled = uiState.dashboard == DashboardSend.Idle,
                     pictureIcon = dev.digitalducktape.openride.R.drawable.dashboard_icon,
