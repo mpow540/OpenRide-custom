@@ -12,7 +12,7 @@ class ScreenViewReporterTest {
      * Routes that deliberately send no screen_view. The fork's YouTube search and overlay settings screens send none:
      * it has no Screen value upstream's analytics would recognise.
      */
-    private val unsent = setOf("main", "in_ride", "ride_summary/{rideId}", "video_ride/{videoId}", "youtube_search", "video_overlay_settings")
+    private val unsent = setOf("main", "in_ride", "ride_summary/{rideId}", "video_ride/{videoId}", "youtube_search", "youtube", "video_overlay_settings")
 
     private fun constants(holder: Class<*>): List<String> = holder.declaredFields
         .filter { Modifier.isStatic(it.modifiers) && Modifier.isPublic(it.modifiers) && it.type == String::class.java && it.name != "INSTANCE" }
