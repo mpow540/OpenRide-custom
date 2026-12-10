@@ -9,8 +9,10 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -154,7 +156,21 @@ fun VideoRideScreen(
     }
     ShowSummaryWhenFinished(uiState.sessionState, onRideEnded)
 
-    Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            // A touch anywhere brings the ride controls back, but only watches: the touch still
+            // reaches YouTube's own player underneath (captions, seek, settings) and the
+            // overlay's buttons (rider's bike test, 2026-12-09).
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    controlsVisible = true
+                    controlsShownAt = System.currentTimeMillis()
+                }
+            },
+    ) {
         ClassPlayer(
             videoId = videoId,
             paused = uiState.isPaused,
@@ -163,21 +179,6 @@ fun VideoRideScreen(
             onDuration = classTelemetry::videoDuration,
             onPlayerError = classTelemetry::playerError,
             modifier = Modifier.fillMaxSize(),
-        )
-
-        // Every tap on the video toggles the ride controls. This sits under the overlay rows so
-        // their own buttons stay tappable; YouTube's own controls are out of reach (rider's call).
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClickLabel = if (controlsVisible) "Hide ride controls" else "Show ride controls",
-                ) {
-                    controlsVisible = !controlsVisible
-                    controlsShownAt = System.currentTimeMillis()
-                },
         )
 
         TopScrimRow(
