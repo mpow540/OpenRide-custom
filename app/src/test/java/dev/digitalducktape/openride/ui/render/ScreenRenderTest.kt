@@ -140,7 +140,7 @@ class ScreenRenderTest {
 
     @Test fun overlay_slim() = shot("04_overlay_slim") {
         OpenRideTheme(avatarColor = rider.avatarColor) {
-            Scene { Box(Modifier.fillMaxSize()) { VideoMetricsOverlay(ride, expanded = false, onToggle = {}, modifier = Modifier.align(Alignment.BottomCenter)) } }
+            Scene { Box(Modifier.fillMaxSize()) { VideoMetricsOverlay(ride, expanded = false, onToggle = {}, modifier = Modifier.align(Alignment.BottomCenter), onSettingsChange = {}) } }
         }
     }
 

@@ -98,7 +98,7 @@ fun VideoMetricsOverlay(
                     settings = settings,
                     onChange = onSettingsChange,
                     onClose = { quickOpen = false },
-                    modifier = Modifier.padding(bottom = SlimHeight + OrSpacing.lg + OrSpacing.md),
+                    modifier = Modifier.padding(bottom = SlimHeight + SlimTabHeight + OrSpacing.md),
                 )
             }
         }
@@ -217,18 +217,22 @@ private fun CenterColumn(uiState: InRideUiState, settings: VideoOverlaySettings,
         modifier = modifier.padding(horizontal = OrSpacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // Three fixed slots (flank, number, flank) and same-width digits: the watts changing
+        // never moves Avg and Best (rider's bike test, 2026-12-09).
         Row(
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(OrSpacing.xl, Alignment.CenterHorizontally),
         ) {
-            OverlayFlank(label = "Avg", value = "${uiState.aggregates.avgPower}")
+            OverlayFlank(label = "Avg", value = "${uiState.aggregates.avgPower}", modifier = Modifier.weight(1f))
             Text(
                 text = if (live) "$watts" else dash,
-                style = OrType.MetricHero.copy(fontSize = 88.sp, lineHeight = 92.sp),
+                style = OrType.MetricHero.copy(fontSize = 88.sp, lineHeight = 92.sp).tabular(),
                 color = DarkPalette.onBackground,
                 maxLines = 1,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.weight(2f),
             )
-            OverlayFlank(label = "Best", value = "${uiState.aggregates.maxPower}")
+            OverlayFlank(label = "Best", value = "${uiState.aggregates.maxPower}", modifier = Modifier.weight(1f))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             BoltIcon(OutputColor, Modifier.size(22.dp))
@@ -260,7 +264,7 @@ private fun CenterColumn(uiState: InRideUiState, settings: VideoOverlaySettings,
                     Text(text = "ZONE", style = OrType.Eyebrow, color = DarkPalette.onSurfaceMuted, maxLines = 1)
                     Text(
                         text = uiState.currentZone?.number?.toString() ?: dash,
-                        style = OrType.MetricFlank,
+                        style = OrType.MetricFlank.tabular(),
                         color = DarkPalette.onBackground,
                         maxLines = 1,
                     )
@@ -274,7 +278,7 @@ private fun CenterColumn(uiState: InRideUiState, settings: VideoOverlaySettings,
                     Text(text = "FTP", style = OrType.Eyebrow, color = DarkPalette.onSurfaceMuted, maxLines = 1)
                     Text(
                         text = if (live) "${Math.round(watts * 100.0 / ftp)}%" else dash,
-                        style = OrType.MetricFlank,
+                        style = OrType.MetricFlank.tabular(),
                         color = DarkPalette.onBackground,
                         maxLines = 1,
                     )
@@ -299,7 +303,7 @@ private fun CenterColumn(uiState: InRideUiState, settings: VideoOverlaySettings,
 private fun OverlayFlank(label: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier.padding(bottom = OrSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(text = label.uppercase(), style = OrType.Eyebrow, color = DarkPalette.onSurfaceMuted, maxLines = 1)
-        Text(text = value, style = OrType.MetricFlank, color = DarkPalette.onBackground, maxLines = 1)
+        Text(text = value, style = OrType.MetricFlank.tabular(), color = DarkPalette.onBackground, maxLines = 1)
     }
 }
 
@@ -318,7 +322,7 @@ private fun OverlaySideMetric(
             Spacer(Modifier.width(OrSpacing.sm))
             Text(text = label.uppercase(), style = OrType.Eyebrow, color = color, maxLines = 1)
         }
-        Text(text = value, style = OrType.MetricPrimary, color = DarkPalette.onBackground, maxLines = 1)
+        Text(text = value, style = OrType.MetricPrimary.tabular(), color = DarkPalette.onBackground, maxLines = 1)
         Text(text = unit, style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1)
     }
 }
@@ -334,10 +338,12 @@ private fun OverlayDivider() {
 }
 
 /**
- * The compressed overlay: the panel's numbers in one low row (about a tenth of the screen
- * against the panel's fifth), each under a small coloured icon and label so they read at a
- * glance: cadence | output with average and best | zone and FTP % over the zone bar (without
- * its watt numbers) | resistance | distance. Tapping it opens the full panel.
+ * The compressed overlay: the panel's numbers in one low row, each under a small coloured icon
+ * and label. The zone and FTP % over the zone bar sit dead centre, with cadence and output to the
+ * left and resistance and distance to the right in equal slots, so the four readings are
+ * equidistant from the middle whatever their values (rider's bike test, 2026-12-09). The gear
+ * and the expand chevron hang under the bar in a small tab, off the row. Tapping the bar opens
+ * the full panel.
  */
 @Composable
 private fun SlimBar(
@@ -352,81 +358,117 @@ private fun SlimBar(
     val dash = "--"
     val ftp = uiState.ftp?.takeIf { it > 0 }?.takeIf { settings.showZone }
     val watts = uiState.metrics.powerWatts
-    Row(
-        modifier = modifier
-            .padding(bottom = OrSpacing.lg)
-            .fillMaxWidth(SlimWidthFraction)
-            .height(SlimHeight)
-            .clip(RoundedCornerShape(50))
-            .background(backing)
-            .clickable(onClickLabel = "Show full metrics", onClick = onExpand)
-            .padding(start = OrSpacing.xl, end = OrSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(OrSpacing.lg),
+    Column(
+        modifier = modifier.padding(bottom = OrSpacing.sm).fillMaxWidth(SlimWidthFraction),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        SlimItem(label = "Cadence", color = CadenceColor, icon = { CadenceIcon(CadenceColor, Modifier.size(SlimIcon)) },
-            value = if (live) "${uiState.metrics.cadenceRpm}" else dash, unit = "rpm")
-        SlimDivider()
-        SlimItem(label = "Output", color = OutputColor, icon = { BoltIcon(OutputColor, Modifier.size(SlimIcon)) },
-            value = if (live) "$watts" else dash, unit = "W", big = true)
-        Column(modifier = Modifier.height(SlimItemHeight), verticalArrangement = Arrangement.Bottom) {
-            Text(text = "Avg ${uiState.aggregates.avgPower}", style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1)
-            Text(text = "Best ${uiState.aggregates.maxPower}", style = OrType.Caption, color = DarkPalette.onSurfaceMuted, maxLines = 1)
-        }
-        if (ftp != null) {
-            Column(
-                modifier = Modifier.weight(1f).height(SlimItemHeight),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row {
-                    Text(
-                        text = "ZONE " + (uiState.currentZone?.number?.toString() ?: dash),
-                        style = OrType.Eyebrow,
-                        color = DarkPalette.onBackground,
-                        maxLines = 1,
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        text = (if (live) "${Math.round(watts * 100.0 / ftp)}%" else dash) + " FTP",
-                        style = OrType.Eyebrow,
-                        color = DarkPalette.onBackground,
-                        maxLines = 1,
-                    )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(SlimHeight)
+                .clip(RoundedCornerShape(50))
+                .background(backing)
+                .clickable(onClickLabel = "Show full metrics", onClick = onExpand)
+                .padding(horizontal = OrSpacing.xl),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SlimSlot {
+                SlimItem(label = "Cadence", color = CadenceColor, icon = { CadenceIcon(CadenceColor, Modifier.size(SlimIcon)) },
+                    value = if (live) "${uiState.metrics.cadenceRpm}" else dash, unit = "rpm")
+            }
+            SlimDivider()
+            SlimSlot {
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm)) {
+                    SlimItem(label = "Output", color = OutputColor, icon = { BoltIcon(OutputColor, Modifier.size(SlimIcon)) },
+                        value = if (live) "$watts" else dash, unit = "W", big = true)
+                    Column(modifier = Modifier.height(SlimItemHeight), verticalArrangement = Arrangement.Bottom) {
+                        Text(text = "Avg ${uiState.aggregates.avgPower}", style = OrType.Caption.tabular(), color = DarkPalette.onSurfaceMuted, maxLines = 1)
+                        Text(text = "Best ${uiState.aggregates.maxPower}", style = OrType.Caption.tabular(), color = DarkPalette.onSurfaceMuted, maxLines = 1)
+                    }
                 }
-                ZoneBar(
-                    watts = if (live) watts else 0,
-                    ftp = ftp,
-                    showThresholds = false,
-                    modifier = Modifier.padding(bottom = OrSpacing.sm),
+            }
+            SlimDivider()
+            // The centre slot keeps its width with or without the zone bar, so the metrics
+            // around it never move.
+            Box(modifier = Modifier.weight(SlimCenterWeight).padding(horizontal = OrSpacing.md), contentAlignment = Alignment.Center) {
+                if (ftp != null) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().height(SlimItemHeight),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Row {
+                            Text(
+                                text = "ZONE " + (uiState.currentZone?.number?.toString() ?: dash),
+                                style = OrType.Eyebrow.tabular(),
+                                color = DarkPalette.onBackground,
+                                maxLines = 1,
+                            )
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                text = (if (live) "${Math.round(watts * 100.0 / ftp)}%" else dash) + " FTP",
+                                style = OrType.Eyebrow.tabular(),
+                                color = DarkPalette.onBackground,
+                                maxLines = 1,
+                            )
+                        }
+                        ZoneBar(
+                            watts = if (live) watts else 0,
+                            ftp = ftp,
+                            showThresholds = false,
+                            modifier = Modifier.padding(bottom = OrSpacing.sm),
+                        )
+                    }
+                }
+            }
+            SlimDivider()
+            SlimSlot {
+                SlimItem(label = "Resistance", color = ResistanceColor, icon = { ResistanceIcon(ResistanceColor, Modifier.size(SlimIcon)) },
+                    value = if (live) "${uiState.metrics.resistancePercent}" else dash, unit = "%")
+            }
+            SlimDivider()
+            SlimSlot {
+                if (settings.showDistance) {
+                    SlimItem(label = "Distance", color = DistanceColor, icon = { DistanceIcon(DistanceColor, Modifier.size(SlimIcon)) },
+                        value = distanceText(uiState), unit = uiState.units.distanceUnit)
+                }
+            }
+        }
+        // The tab under the bar: the gear (HUD settings) and the chevron that opens the panel.
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp))
+                .background(backing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onGear != null) {
+                Icon(
+                    imageVector = OrIcons.Settings,
+                    contentDescription = "HUD settings",
+                    tint = DarkPalette.onSurfaceMuted,
+                    modifier = Modifier.size(width = 56.dp, height = SlimTabHeight).clickable(onClick = onGear).padding(vertical = 8.dp),
                 )
             }
-        } else {
-            Spacer(Modifier.weight(1f))
-        }
-        SlimDivider()
-        SlimItem(label = "Resistance", color = ResistanceColor, icon = { ResistanceIcon(ResistanceColor, Modifier.size(SlimIcon)) },
-            value = if (live) "${uiState.metrics.resistancePercent}" else dash, unit = "%")
-        if (settings.showDistance) {
-            SlimDivider()
-            SlimItem(label = "Distance", color = DistanceColor, icon = { DistanceIcon(DistanceColor, Modifier.size(SlimIcon)) },
-                value = distanceText(uiState), unit = uiState.units.distanceUnit)
-        }
-        if (onGear != null) {
             Icon(
-                imageVector = OrIcons.Settings,
-                contentDescription = "HUD settings",
+                imageVector = OrIcons.Collapse,
+                contentDescription = "Show full metrics",
                 tint = DarkPalette.onSurfaceMuted,
-                modifier = Modifier.size(OrSize.TouchMin).clickable(onClick = onGear).padding(10.dp),
+                modifier = Modifier.size(width = 56.dp, height = SlimTabHeight).clickable(onClick = onExpand).padding(vertical = 6.dp),
             )
         }
-        Icon(
-            imageVector = OrIcons.Collapse,
-            contentDescription = null,
-            tint = DarkPalette.onSurfaceMuted,
-            modifier = Modifier.size(OrSize.IconInline),
-        )
     }
 }
+
+/** One of the four equal metric slots around the slim bar's centre, its content centred. */
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.SlimSlot(content: @Composable () -> Unit) {
+    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { content() }
+}
+
+private const val SlimCenterWeight = 1.3f
+private val SlimTabHeight = 36.dp
+
+/** Digits all the same width, so a changing number never nudges what is beside it. */
+private fun androidx.compose.ui.text.TextStyle.tabular() = copy(fontFeatureSettings = "tnum")
 
 /** One slim-bar reading: icon and label on top, value and unit under them. */
 @Composable
@@ -453,7 +495,7 @@ private fun SlimItem(
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(OrSpacing.xs)) {
             Text(
                 text = value,
-                style = if (big) OrType.MetricSecondary.copy(fontSize = 44.sp, lineHeight = 46.sp) else OrType.MetricFlank.copy(fontSize = 34.sp, lineHeight = 38.sp),
+                style = (if (big) OrType.MetricSecondary.copy(fontSize = 44.sp, lineHeight = 46.sp) else OrType.MetricFlank.copy(fontSize = 34.sp, lineHeight = 38.sp)).tabular(),
                 color = DarkPalette.onBackground,
                 maxLines = 1,
             )
