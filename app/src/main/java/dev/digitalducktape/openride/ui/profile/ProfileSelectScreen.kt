@@ -48,6 +48,10 @@ fun ProfileSelectRoute(
     val showConsentPrompt by viewModel.showConsentPrompt.collectAsStateWithLifecycle()
     // null until the first database read, so "add your first rider" never flashes past.
     val profiles by viewModel.profiles.collectAsStateWithLifecycle(initialValue = null)
+    androidx.compose.runtime.LaunchedEffect(profiles != null) {
+        val loaded = profiles ?: return@LaunchedEffect
+        if (viewModel.autoPickSingleRider(loaded)) onProfileSelected()
+    }
     ProfileSelectScreen(
         profiles = profiles,
         onSelectProfile = { id ->
@@ -88,7 +92,7 @@ fun ProfileSelectScreen(
             .padding(OrSpacing.xl),
     ) {
         Text(
-            text = "OPENRIDE",
+            text = "ROGUERIDE",
             fontSize = 28.sp,
             style = OrType.Eyebrow,
             letterSpacing = 10.sp,

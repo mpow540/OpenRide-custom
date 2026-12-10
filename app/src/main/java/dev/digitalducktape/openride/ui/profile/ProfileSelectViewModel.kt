@@ -27,9 +27,14 @@ class ProfileSelectViewModel(
     /** Exposed directly (no `stateIn`) — collected lifecycle-aware from the screen. */
     val profiles: Flow<List<Profile>> = profileRepository.observeProfiles()
 
-    private val _showConsentPrompt = MutableStateFlow(consentStore.consent.value == Consent.Unasked)
+    init {
+        // RogueRide never asks the usage-metrics question (#85 upstream): it stays off.
+        if (consentStore.consent.value == Consent.Unasked) consentStore.set(Consent.Declined)
+    }
 
-    /** True while the rider hasn't answered the usage-data question (#85). */
+    private val _showConsentPrompt = MutableStateFlow(false)
+
+    /** Always false in RogueRide: the usage-data question is never asked. */
     val showConsentPrompt: StateFlow<Boolean> = _showConsentPrompt.asStateFlow()
 
     /** Share: consent is stored first, so the event announcing it is actually sent. */
@@ -47,5 +52,21 @@ class ProfileSelectViewModel(
 
     fun selectProfile(profileId: Long) {
         activeProfileHolder.setActiveProfile(profileId)
+    }
+
+    /**
+     * At app start, a bike with a single rider goes straight to Home: there's no one to choose.
+     * Only once per process, so Switch rider still shows the screen. True when it picked one.
+     */
+    fun autoPickSingleRider(profiles: List<Profile>): Boolean {
+        if (autoPickTried) return false
+        autoPickTried = true
+        val only = profiles.singleOrNull() ?: return false
+        selectProfile(only.id)
+        return true
+    }
+
+    companion object {
+        @Volatile private var autoPickTried = false
     }
 }

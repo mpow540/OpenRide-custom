@@ -35,8 +35,12 @@ class ProfileSelectViewModelTest {
     }
 
     @Test
-    fun promptShownWhenUnasked() {
-        assertTrue(viewModel(InMemoryTelemetryConsentStore(Consent.Unasked)).showConsentPrompt.value)
+    fun neverAsksAndStoresDeclined() {
+        // RogueRide doesn't share usage metrics: the first-run question is answered "no" for the rider.
+        val store = InMemoryTelemetryConsentStore(Consent.Unasked)
+        assertFalse(viewModel(store).showConsentPrompt.value)
+        assertEquals(Consent.Declined, store.consent.value)
+        assertTrue(telemetry.events.isEmpty())
     }
 
     @Test
