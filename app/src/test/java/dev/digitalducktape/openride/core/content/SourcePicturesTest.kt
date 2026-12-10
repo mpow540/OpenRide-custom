@@ -16,6 +16,9 @@ class SourcePicturesTest {
         val html = """<head><meta property="og:image" content="https://yt3.googleusercontent.com/abc=s900-c-k?x=1&amp;y=2"></head>"""
         assertEquals("https://yt3.googleusercontent.com/abc=s900-c-k?x=1&y=2", SourcePictures.ogImage(html))
         assertNull(SourcePictures.ogImage("<head></head>"))
+        // Other shapes the page can carry its picture in.
+        assertEquals("https://img/a", SourcePictures.ogImage("""<meta content="https://img/a" property="og:image">"""))
+        assertEquals("https://img/b", SourcePictures.ogImage("""<link itemprop="thumbnailUrl" href="https://img/b">"""))
     }
 
     @Test

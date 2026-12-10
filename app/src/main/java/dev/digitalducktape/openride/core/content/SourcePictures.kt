@@ -40,7 +40,12 @@ class SourcePictures(
     }
 
     companion object {
-        private val OG_IMAGE = Regex("""<meta\s+property="og:image"\s+content="([^"]+)"""")
+        private val PICTURE_PATTERNS = listOf(
+            Regex("""<meta\s+property="og:image"\s+content="([^"]+)""""),
+            Regex("""<meta\s+content="([^"]+)"\s+property="og:image""""),
+            Regex("""<link\s+itemprop="thumbnailUrl"\s+href="([^"]+)""""),
+            Regex("""<meta\s+name="twitter:image"\s+content="([^"]+)""""),
+        )
 
         /** The public page whose `og:image` is the source's picture. */
         fun pageUrl(source: ContentSource): String = when (source.sourceType) {
@@ -51,8 +56,9 @@ class SourcePictures(
         }
 
         /** The page's `og:image` URL, or `null` when it has none. */
-        fun ogImage(html: String): String? =
-            OG_IMAGE.find(html)?.groupValues?.get(1)?.replace("&amp;", "&")?.takeIf { it.startsWith("https://") }
+        fun ogImage(html: String): String? = PICTURE_PATTERNS.firstNotNullOfOrNull { pattern ->
+            pattern.find(html)?.groupValues?.get(1)?.replace("&amp;", "&")?.takeIf { it.startsWith("https://") }
+        }
     }
 }
 
