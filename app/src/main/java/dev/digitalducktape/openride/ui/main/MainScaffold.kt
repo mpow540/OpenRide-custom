@@ -292,6 +292,7 @@ fun MainScaffold(
                             appContainer.activeProfileHolder,
                             appContainer.searchKeySettings,
                             routeLoaded = { appContainer.routeHolder.activeRoute.value != null },
+                            sourcePictures = appContainer.sourcePictures,
                         )
                     },
                 )

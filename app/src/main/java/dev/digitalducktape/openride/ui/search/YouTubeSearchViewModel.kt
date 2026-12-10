@@ -57,6 +57,8 @@ data class YouTubeSearchUiState(
     val saved: List<SavedVideo> = emptyList(),
     /** The shared content sources, so "Add" can read "Added" and Channels/Playlists can list them. */
     val sources: List<ContentSource> = emptyList(),
+    /** Each added channel's and playlist's picture, by YouTube id, once it has been found. */
+    val sourcePictures: Map<String, String> = emptyMap(),
     /** The Saved list's type filter; null shows every type. */
     val savedType: VideoType? = null,
     val hasApiKey: Boolean = false,
@@ -84,9 +86,9 @@ data class YouTubeSearchUiState(
                 .filter { !it.hidden && it.sourceType == if (kind == SearchKind.Channels) ContentSourceType.CHANNEL else ContentSourceType.PLAYLIST }
                 .map {
                     if (it.sourceType == ContentSourceType.CHANNEL) {
-                        SearchResult.ChannelResult(it.youtubeId, it.displayName, "", categoryLabel(it.category))
+                        SearchResult.ChannelResult(it.youtubeId, it.displayName, sourcePictures[it.youtubeId].orEmpty(), categoryLabel(it.category))
                     } else {
-                        SearchResult.PlaylistResult(it.youtubeId, it.displayName, "", categoryLabel(it.category), null)
+                        SearchResult.PlaylistResult(it.youtubeId, it.displayName, sourcePictures[it.youtubeId].orEmpty(), categoryLabel(it.category), null)
                     }
                 }
             else -> (status as? SearchStatus.Results)?.results.orEmpty()
@@ -135,6 +137,7 @@ class YouTubeSearchViewModel(
     private val keySettings: SearchKeySettings,
     private val routeLoaded: () -> Boolean = { false },
     private val now: () -> Long = System::currentTimeMillis,
+    private val sourcePictures: dev.digitalducktape.openride.core.content.SourcePictures? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(YouTubeSearchUiState())
@@ -157,8 +160,14 @@ class YouTubeSearchViewModel(
             .onEach { recents -> _uiState.update { it.copy(recents = recents.map(RecentSearch::query)) } }
             .launchIn(viewModelScope)
         sourceRepository.observeAll()
-            .onEach { sources -> _uiState.update { it.copy(sources = sources) } }
+            .onEach { sources ->
+                _uiState.update { it.copy(sources = sources) }
+                sourcePictures?.let { pictures -> viewModelScope.launch { pictures.ensure(sources) } }
+            }
             .launchIn(viewModelScope)
+        sourcePictures?.pictures
+            ?.onEach { pictures -> _uiState.update { it.copy(sourcePictures = pictures) } }
+            ?.launchIn(viewModelScope)
         keySettings.apiKey
             .onEach { key -> _uiState.update { it.copy(hasApiKey = !key.isNullOrBlank()) } }
             .launchIn(viewModelScope)

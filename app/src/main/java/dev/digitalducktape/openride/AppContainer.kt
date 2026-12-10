@@ -263,6 +263,14 @@ class AppContainer(private val applicationContext: Context) {
      */
     val streamingStandby = MutableStateFlow(false)
 
+    /** Added channels' and playlists' pictures for the YouTube screen. */
+    val sourcePictures by lazy {
+        dev.digitalducktape.openride.core.content.SourcePictures(
+            dev.digitalducktape.openride.core.content.HttpUrlFeedFetcher(),
+            dev.digitalducktape.openride.core.content.SharedPrefsSourcePictureStore(applicationContext),
+        )
+    }
+
     /** Miles or kilometres, for the whole app (#103). */
     val unitsSettings: UnitsSettings by lazy { SharedPrefsUnitsSettings(applicationContext) }
 
