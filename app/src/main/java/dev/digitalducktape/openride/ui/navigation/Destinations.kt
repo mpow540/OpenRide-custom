@@ -67,4 +67,6 @@ object MainTabs {
     const val Games = "games"
     const val History = "history"
     const val Profile = "profile"
+    /** YouTube search: not a tab of its own, but shown inside the tabs so the bar stays. */
+    const val YouTube = "youtube"
 }

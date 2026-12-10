@@ -64,6 +64,8 @@ import dev.digitalducktape.openride.ui.navigation.Destinations
 import dev.digitalducktape.openride.ui.navigation.MainTabs
 import dev.digitalducktape.openride.ui.profile.ProfileTabScreen
 import dev.digitalducktape.openride.ui.profile.ProfileTabViewModel
+import dev.digitalducktape.openride.ui.search.YouTubeSearchRoute
+import dev.digitalducktape.openride.ui.search.YouTubeSearchViewModel
 
 /**
  * The tabbed section of the app (docs/MAIN_UI_REFRESH.md §3, "Shell"): the shared [OrTopBar]
@@ -162,8 +164,10 @@ fun MainScaffold(
         notificationAccess.onResume(appContainer.nowPlaying.hasAccess.value)
     }
 
+    // YouTube search draws its own header (search box, key, Done), so the shared bar steps aside.
+    val showTopBar = currentRoute != MainTabs.YouTube
     Column(modifier = modifier.fillMaxSize().background(OrColors.Background)) {
-        OrTopBar(
+        if (showTopBar) OrTopBar(
             title = currentTab.label,
             // Each tab's own buttons, drawn with the bar in the same frame as the tab.
             actions = {
@@ -249,7 +253,7 @@ fun MainScaffold(
                         when (section) {
                             // Classes is where the channels and playlists live; the tile picks
                             // the chip it opens on (YouTube = everything).
-                            HomeSection.YouTube -> outerNavController.navigate(Destinations.YouTubeSearch)
+                            HomeSection.YouTube -> innerNavController.navigate(MainTabs.YouTube) { launchSingleTop = true }
                             HomeSection.Scenic -> {
                                 classesViewModel.setCategory(CategoryFilter.Scenic)
                                 navigateToTab(MainTabs.Classes)
@@ -263,6 +267,28 @@ fun MainScaffold(
                             HomeSection.Plex -> showStreamingPicker = true
                         }
                     },
+                )
+            }
+            composable(MainTabs.YouTube) {
+                val youTubeViewModel: YouTubeSearchViewModel = viewModel(
+                    factory = viewModelFactory {
+                        YouTubeSearchViewModel(
+                            appContainer.youTubeSearchRepository,
+                            appContainer.savedVideoDao,
+                            appContainer.recentSearchDao,
+                            appContainer.contentSourceRepository,
+                            appContainer.rideSessionManager,
+                            appContainer.activeProfileHolder,
+                            appContainer.searchKeySettings,
+                            routeLoaded = { appContainer.routeHolder.activeRoute.value != null },
+                        )
+                    },
+                )
+                YouTubeSearchRoute(
+                    viewModel = youTubeViewModel,
+                    onStartVideoRide = { videoId -> outerNavController.navigate(Destinations.videoRide(videoId)) },
+                    onOpenSource = { sourceId -> outerNavController.navigate(Destinations.creator(sourceId)) },
+                    onBack = { innerNavController.popBackStack() },
                 )
             }
             composable(MainTabs.Classes) {
@@ -337,7 +363,8 @@ fun MainScaffold(
                     label = destination.label,
                     icon = destination.icon,
                     emoji = destination.emoji,
-                    selected = currentRoute == destination.route,
+                    selected = currentRoute == destination.route ||
+                        (currentRoute == MainTabs.YouTube && destination == TopLevelDestination.Home),
                     onClick = { navigateToTab(destination.route) },
                     divider = destination != TopLevelDestination.entries.first(),
                 )
