@@ -377,13 +377,13 @@ private fun SlimBar(
                     value = if (live) "${uiState.metrics.cadenceRpm}" else dash, unit = "rpm")
             }
             SlimDivider()
-            SlimSlot {
+            SlimSlot(SlimInnerWeight) {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm)) {
                     SlimItem(label = "Output", color = OutputColor, icon = { BoltIcon(OutputColor, Modifier.size(SlimIcon)) },
                         value = if (live) "$watts" else dash, unit = "W", big = true)
                     Column(modifier = Modifier.height(SlimItemHeight), verticalArrangement = Arrangement.Bottom) {
-                        Text(text = "Avg ${uiState.aggregates.avgPower}", style = OrType.Caption.tabular(), color = DarkPalette.onSurfaceMuted, maxLines = 1)
-                        Text(text = "Best ${uiState.aggregates.maxPower}", style = OrType.Caption.tabular(), color = DarkPalette.onSurfaceMuted, maxLines = 1)
+                        Text(text = "Avg ${uiState.aggregates.avgPower}", style = OrType.Caption.tabular(), color = DarkPalette.onSurfaceMuted, maxLines = 1, softWrap = false)
+                        Text(text = "Best ${uiState.aggregates.maxPower}", style = OrType.Caption.tabular(), color = DarkPalette.onSurfaceMuted, maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -421,7 +421,7 @@ private fun SlimBar(
                 }
             }
             SlimDivider()
-            SlimSlot {
+            SlimSlot(SlimInnerWeight) {
                 SlimItem(label = "Resistance", color = ResistanceColor, icon = { ResistanceIcon(ResistanceColor, Modifier.size(SlimIcon)) },
                     value = if (live) "${uiState.metrics.resistancePercent}" else dash, unit = "%")
             }
@@ -460,9 +460,12 @@ private fun SlimBar(
 
 /** One of the four equal metric slots around the slim bar's centre, its content centred. */
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.SlimSlot(content: @Composable () -> Unit) {
-    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { content() }
+private fun androidx.compose.foundation.layout.RowScope.SlimSlot(weight: Float = 1f, content: @Composable () -> Unit) {
+    Box(modifier = Modifier.weight(weight), contentAlignment = Alignment.Center) { content() }
 }
+
+/** The two slots next to the centre are wider (output carries its average and best); mirrored, so still symmetric. */
+private const val SlimInnerWeight = 1.45f
 
 private const val SlimCenterWeight = 1.3f
 private val SlimTabHeight = 36.dp
