@@ -1,8 +1,10 @@
 package dev.digitalducktape.openride.ui.render
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.digitalducktape.openride.core.content.ContentCategory
@@ -79,6 +83,8 @@ class ScreenRenderTest {
     private fun shot(name: String, content: @Composable () -> Unit) {
         compose.setContent(content)
         compose.waitForIdle()
+        // Coil loads the picture files on a background thread; give it a moment to land them.
+        repeat(10) { Thread.sleep(100); compose.waitForIdle() }
         // captureToImage waits on PixelCopy, which never completes under Robolectric; drawing
         // the window's view into a bitmap (as screenshot libraries do) renders the same pixels.
         val view = compose.activity.window.decorView
@@ -104,13 +110,53 @@ class ScreenRenderTest {
         }
     }
 
+    /** A render resource (see app/src/test/resources/render) as a file:// path Coil can load. */
+    private fun photo(name: String): String =
+        "file://" + File(ScreenRenderTest::class.java.classLoader!!.getResource("render/$name")!!.toURI()).absolutePath
+
+    /** The straight road the ride screens sit over, in place of the old flat green field. */
+    private val roadBitmap by lazy {
+        ScreenRenderTest::class.java.classLoader!!.getResourceAsStream("render/road.jpg")!!.use { BitmapFactory.decodeStream(it) }
+    }
+
     @Composable
     private fun Scene(content: @Composable () -> Unit) {
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(0f to Color(0xFF7FA6C9), 0.38f to Color(0xFFA9C3D6), 0.39f to Color(0xFF5E7F4E), 1f to Color(0xFF2C3F25)),
-            ),
-        ) { content() }
+        Box(Modifier.fillMaxSize()) {
+            Image(
+                bitmap = roadBitmap.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            content()
+        }
+    }
+
+    /**
+     * A believable 30-minute interval ride for the summary graph: warm-up, 2-minute hard/easy
+     * blocks with a little wobble, then a cool-down. Scaled so the average is 178 W and the peak
+     * 341 W, matching the figures on the summary screens.
+     */
+    private fun realisticRide(): List<dev.digitalducktape.openride.core.data.RideSample> {
+        val raw = DoubleArray(1800) { t ->
+            val base = when {
+                t < 300 -> 90.0 + 60.0 * t / 300.0
+                t < 1500 -> {
+                    val seg = (t - 300) % 240
+                    if (seg < 120) 270.0 - 40.0 * (seg / 120.0) else 130.0 + 12.0 * kotlin.math.sin(seg / 15.0)
+                }
+                else -> 140.0 - 60.0 * (t - 1500) / 300.0
+            }
+            base + 14.0 * kotlin.math.sin(t * 0.9) + 9.0 * kotlin.math.sin(t * 0.37 + 1.0)
+        }
+        val scale = 178.0 / raw.average()
+        val power = raw.map { (it * scale).toInt().coerceAtLeast(40) }.toMutableList()
+        power[power.indices.maxByOrNull { power[it] }!!] = 341
+        return power.mapIndexed { t, w ->
+            dev.digitalducktape.openride.core.data.RideSample(
+                7, t, (78 + (w - 130) / 8 + (t % 5)).coerceIn(60, 104), 40 + (w - 130) / 12, w,
+            )
+        }
     }
 
     private val home = HomeUiState(profile = rider, goal = RideGoal.Duration(30 * 60))
@@ -124,9 +170,7 @@ class ScreenRenderTest {
             id = 7, profileId = 1, startEpochMs = 1_765_000_000_000, durationSec = 1800, avgCadence = 82, maxCadence = 104,
             avgPower = 178, maxPower = 341, avgResistance = 42, outputKj = 320.0, calories = 310,
         )
-        val samples = (0 until 120).map { t ->
-            dev.digitalducktape.openride.core.data.RideSample(7, t, 80 + (t / 10) % 15, 40, 140 + (t / 7) % 90)
-        }
+        val samples = realisticRide()
         OpenRideTheme(avatarColor = rider.avatarColor) {
             dev.digitalducktape.openride.ui.ride.RideSummaryScreen(
                 uiState = dev.digitalducktape.openride.ui.ride.RideSummaryUiState(ride = r, samples = samples),
@@ -148,8 +192,8 @@ class ScreenRenderTest {
     }
 
     private val saved = listOf(
-        SavedVideo(1, "s1", "Sunrise mountain pass", "", "Scenic Miles", null, 48 * 60 + 5, 2),
-        SavedVideo(1, "s2", "Tempo builder ride", "", "Watt Works", null, 30 * 60, 1),
+        SavedVideo(1, "s1", "Sunrise mountain pass", photo("thumb_sunset.jpg"), "Scenic Miles", null, 48 * 60 + 5, 2),
+        SavedVideo(1, "s2", "Tempo builder ride", photo("thumb_road_pair.jpg"), "Watt Works", null, 30 * 60, 1),
     )
 
     private fun searchScreen(state: YouTubeSearchUiState): @Composable () -> Unit = {
@@ -173,12 +217,12 @@ class ScreenRenderTest {
             kind = SearchKind.Videos,
             status = SearchStatus.Results(
                 listOf(
-                    SearchResult.VideoResult("v1", "45 min Alpine climb ride", "", "Hill Ride Studio", "UC1", 45 * 60 + 12, "2 weeks ago"),
-                    SearchResult.VideoResult("v2", "Climb and sprint intervals", "", "Cadence Club", "UC2", 52 * 60 + 30, "1 month ago"),
-                    SearchResult.VideoResult("v3", "Sunrise mountain pass", "", "Scenic Miles", "UC3", 48 * 60 + 5, "3 days ago"),
-                    SearchResult.VideoResult("v4", "Power climb, low cadence", "", "Watt Works", "UC4", 45 * 60, "5 days ago"),
-                    SearchResult.VideoResult("v5", "Forest climb, no talking", "", "Scenic Miles", "UC3", 51 * 60 + 40, "2 months ago"),
-                    SearchResult.VideoResult("v6", "Rhythm climb ride", "", "Spin Loft", "UC5", 46 * 60 + 18, "1 week ago"),
+                    SearchResult.VideoResult("v1", "45 min Alpine climb ride", photo("thumb_cliff.jpg"), "Hill Ride Studio", "UC1", 45 * 60 + 12, "2 weeks ago"),
+                    SearchResult.VideoResult("v2", "Climb and sprint intervals", photo("thumb_road_pair.jpg"), "Cadence Club", "UC2", 52 * 60 + 30, "1 month ago"),
+                    SearchResult.VideoResult("v3", "Sunrise mountain pass", photo("thumb_sunset.jpg"), "Scenic Miles", "UC3", 48 * 60 + 5, "3 days ago"),
+                    SearchResult.VideoResult("v4", "Power climb, low cadence", photo("thumb_winding.jpg"), "Watt Works", "UC4", 45 * 60, "5 days ago"),
+                    SearchResult.VideoResult("v5", "Forest climb, no talking", photo("thumb_forest.jpg"), "Scenic Miles", "UC3", 51 * 60 + 40, "2 months ago"),
+                    SearchResult.VideoResult("v6", "Rhythm climb ride", photo("thumb_mtb.jpg"), "Spin Loft", "UC5", 46 * 60 + 18, "1 week ago"),
                 ),
             ),
             selectedId = "v1",
@@ -190,9 +234,9 @@ class ScreenRenderTest {
         YouTubeSearchUiState(
             kind = SearchKind.Saved,
             saved = listOf(
-                SavedVideo(1, "s1", "Sunrise mountain pass", "", "Scenic Miles", null, 48 * 60 + 5, 3, type = "SCENIC"),
-                SavedVideo(1, "s2", "Tempo builder ride", "", "Watt Works", null, 30 * 60, 2, type = "SPIN"),
-                SavedVideo(1, "s3", "80s power hour", "", "Spin Loft", null, 62 * 60, 1, type = "MUSIC"),
+                SavedVideo(1, "s1", "Sunrise mountain pass", photo("thumb_sunset.jpg"), "Scenic Miles", null, 48 * 60 + 5, 3, type = "SCENIC"),
+                SavedVideo(1, "s2", "Tempo builder ride", photo("thumb_road_pair.jpg"), "Watt Works", null, 30 * 60, 2, type = "SPIN"),
+                SavedVideo(1, "s3", "80s power hour", photo("thumb_mtb.jpg"), "Spin Loft", null, 62 * 60, 1, type = "MUSIC"),
             ),
             selectedId = "s1",
         ),
@@ -260,9 +304,7 @@ class ScreenRenderTest {
             id = 7, profileId = 1, startEpochMs = 1_765_000_000_000, durationSec = 1800, avgCadence = 82, maxCadence = 104,
             avgPower = 178, maxPower = 341, avgResistance = 42, outputKj = 320.0, calories = 310,
         )
-        val samples = (0 until 120).map { t ->
-            dev.digitalducktape.openride.core.data.RideSample(7, t, 80 + (t / 10) % 15, 40, 140 + (t / 7) % 90)
-        }
+        val samples = realisticRide()
         OpenRideTheme(avatarColor = rider.avatarColor) {
             dev.digitalducktape.openride.ui.ride.RideSummaryScreen(
                 uiState = dev.digitalducktape.openride.ui.ride.RideSummaryUiState(
