@@ -138,20 +138,39 @@ class ScreenRenderTest {
      * 341 W, matching the figures on the summary screens.
      */
     private fun realisticRide(): List<dev.digitalducktape.openride.core.data.RideSample> {
-        val raw = DoubleArray(1800) { t ->
-            val base = when {
-                t < 300 -> 90.0 + 60.0 * t / 300.0
-                t < 1500 -> {
-                    val seg = (t - 300) % 240
-                    if (seg < 120) 270.0 - 40.0 * (seg / 120.0) else 130.0 + 12.0 * kotlin.math.sin(seg / 15.0)
-                }
-                else -> 140.0 - 60.0 * (t - 1500) / 300.0
-            }
-            base + 14.0 * kotlin.math.sin(t * 0.9) + 9.0 * kotlin.math.sin(t * 0.37 + 1.0)
+        // (start s, end s, start W, end W): warm-up, efforts of different lengths, easy spins, cool-down.
+        val segs = listOf(
+            intArrayOf(0, 240, 105, 150), intArrayOf(240, 300, 150, 150), intArrayOf(300, 420, 205, 225),
+            intArrayOf(420, 520, 140, 125), intArrayOf(520, 600, 240, 255), intArrayOf(600, 690, 135, 125),
+            intArrayOf(690, 870, 215, 235), intArrayOf(870, 960, 145, 135), intArrayOf(960, 1020, 290, 310),
+            intArrayOf(1020, 1110, 140, 130), intArrayOf(1110, 1290, 225, 205), intArrayOf(1290, 1380, 150, 140),
+            intArrayOf(1380, 1440, 270, 300), intArrayOf(1440, 1530, 135, 125), intArrayOf(1530, 1620, 185, 170),
+            intArrayOf(1620, 1800, 150, 100),
+        )
+        val base = DoubleArray(1800)
+        for ((a, b, s0, e0) in segs.map { it.toList() }) {
+            for (t in a until b) base[t] = s0 + (e0 - s0) * (t - a).toDouble() / (b - a)
         }
-        val scale = 178.0 / raw.average()
-        val power = raw.map { (it * scale).toInt().coerceAtLeast(40) }.toMutableList()
-        power[power.indices.maxByOrNull { power[it] }!!] = 341
+        // Riders take several seconds to change effort, so blur the steps a little.
+        val blurred = DoubleArray(1800) { t ->
+            var sum = 0.0
+            for (k in -6..5) sum += base[(t + k).coerceIn(0, 1799)]
+            sum / 12.0
+        }
+        val rnd = java.util.Random(7)
+        fun smoothNoise(window: Int, amp: Double): DoubleArray {
+            val white = DoubleArray(1800 + window) { rnd.nextGaussian() }
+            return DoubleArray(1800) { t -> (0 until window).sumOf { white[t + it] } / window * amp * kotlin.math.sqrt(window.toDouble()) / 2.0 }
+        }
+        val drift = smoothNoise(40, 28.0)
+        val noise = smoothNoise(5, 16.0)
+        val raw = DoubleArray(1800) { blurred[it] + drift[it] + noise[it] }
+        // A few brief coasting dips.
+        for (d in intArrayOf(290, 455, 780, 1105, 1510)) for (t in d until d + 6) raw[t] *= 0.55
+        val scale = 178.0 / raw.map { it.coerceAtLeast(70.0) }.average()
+        val power = raw.map { (it.coerceAtLeast(70.0) * scale).toInt().coerceIn(40, 335) }.toMutableList()
+        val peak = power.indices.maxByOrNull { power[it] }!!
+        power[peak] = 341
         return power.mapIndexed { t, w ->
             dev.digitalducktape.openride.core.data.RideSample(
                 7, t, (78 + (w - 130) / 8 + (t % 5)).coerceIn(60, 104), 40 + (w - 130) / 12, w,
