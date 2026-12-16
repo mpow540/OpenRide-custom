@@ -18,9 +18,9 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class UpdateViewModelTest {
 
-    private val apkUrl = "https://github.com/digitalducktape/openride/releases/download/v0.7.0/openride-real-7.apk"
+    private val apkUrl = "https://github.com/digitalducktape/openride/releases/download/v0.7.0/RogueRIDE-0.0.7.apk"
     private val releaseBody =
-        """{"tag_name":"v0.7.0","body":"New","assets":[{"name":"openride-real-7.apk","browser_download_url":"$apkUrl"}]}"""
+        """{"tag_name":"v0.7.0","body":"New","assets":[{"name":"RogueRIDE-0.0.7.apk","browser_download_url":"$apkUrl"}]}"""
 
     private class Fetcher(val releaseBody: String?, val apk: String? = null) : FeedFetcher {
         override fun fetch(url: String): InputStream = when {
