@@ -41,11 +41,11 @@ It's installed with [OpenPelo](https://github.com/doudar/Openpelo), a free tool 
 
 ## Getting the app
 
-RogueRIDE isn't in an app store. Download the latest APK from the **[Releases page](https://github.com/mpow540/openride-custom/releases/latest)**, then install it on the bike with OpenPelo:
+RogueRIDE isn't in an app store. Download the latest APK from the **[Releases page](https://github.com/mpow540/RogueRIDE/releases/latest)**, then install it on the bike with OpenPelo:
 
 1. **Set up OpenPelo** on your computer and connect it to the bike, following [its instructions](https://github.com/doudar/Openpelo#connect-a-device).
-2. **Download** the latest `openride-real-*.apk` from the Releases page.
-3. In OpenPelo, choose the bike under **Target Device**, then use **Install local APK** and pick the file you downloaded. If you already use `adb`, `adb install -r openride-real-*.apk` does the same thing.
+2. **Download** the latest `RogueRIDE-<version>.apk` from the Releases page.
+3. In OpenPelo, choose the bike under **Target Device**, then use **Install local APK** and pick the file you downloaded. If you already use `adb`, `adb install -r RogueRIDE-<version>.apk` does the same thing.
 4. **Open RogueRIDE** on the bike. Add a rider on the "Who's riding?" screen and you're in.
 
 ### Make it the bike's home screen (optional)
@@ -69,7 +69,7 @@ RogueRIDE is a fork of **[OpenRide](https://github.com/digitalducktape/openride)
 - Kotlin and Jetpack Compose, single activity, `minSdk 29`, package `com.rogueriders.rogueride`
 - Room database for riders, rides and per-second ride samples
 - Sensor access sits behind a `BikeDataSource` abstraction with a simulated ride, so most development runs in a normal emulator
-- Pushing to any `custom/**` branch runs the **Custom build** workflow on GitHub Actions: unit tests, then the bike APK as the `openride-custom-real-apk` artifact
+- Pushing to `main` or a `custom/**` branch runs the **Build** workflow on GitHub Actions: unit tests, then the bike APK. Pushing a tag like `v1.0.0` also publishes it as a release
 - More notes in [docs/](docs/)
 
 ## Independent project — not affiliated with Peloton
