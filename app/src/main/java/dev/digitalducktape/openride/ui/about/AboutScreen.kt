@@ -35,14 +35,13 @@ import dev.digitalducktape.openride.ui.theme.OpenRideTheme
 
 /** The words on the About screen and its Profile row, kept apart so tests can pin them. */
 object AboutLabels {
-    const val SUPPORT_URL = "https://buymeacoffee.com/digitalducktape"
-    const val REPO_URL = "https://github.com/digitalducktape/openride"
+    const val REPO_URL = "https://github.com/mpow540/RogueRIDE"
 
     /** The version a rider knows: the bike build's `-real` suffix is ours, not theirs. */
     fun version(versionName: String): String = "Version ${versionName.substringBefore('-')}"
 
     /** The Profile row's second line: what's behind it, version first. */
-    fun rowValue(versionName: String): String = "${version(versionName)}  •  Help fund this app"
+    fun rowValue(versionName: String): String = version(versionName)
 
     /** URLs shown as text, without the scheme: shorter to read and to type into a phone. */
     fun display(url: String): String = url.removePrefix("https://")
@@ -69,8 +68,7 @@ fun AboutRoute(
 
 /**
  * About & support (#86): this version's release notes, where to send feedback and pull
- * requests, and a QR code for the developer's Buy Me a Coffee page. A rider scans it with their
- * phone: the bike's tablet may have no browser, so the screen links to nothing and opens nothing.
+ * requests. The bike's tablet may have no browser, so the screen links to nothing and opens nothing.
  *
  * Reached only from Settings → Other → About & support; nothing here pops up on its own, and
  * nothing of it shows during rides or games. The notes are the only part that scrolls.
@@ -98,8 +96,8 @@ fun AboutScreen(
                 .padding(start = OrSpacing.ScreenGutter, end = OrSpacing.ScreenGutter, top = OrSpacing.sm, bottom = OrSpacing.lg),
             horizontalArrangement = Arrangement.spacedBy(OrSpacing.lg),
         ) {
-            OrTile(modifier = Modifier.weight(3f).fillMaxHeight()) {
-                OrEyebrow(text = "What's new in RogueRide")
+            OrTile(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                OrEyebrow(text = "What's new in RogueRIDE")
                 Text(
                     text = AboutLabels.version(versionName),
                     style = OrType.Title,
@@ -135,44 +133,9 @@ fun AboutScreen(
                     modifier = Modifier.padding(top = OrSpacing.sm),
                 )
             }
-
-            OrTile(modifier = Modifier.weight(2f).fillMaxHeight()) {
-                OrEyebrow(text = "Help fund RogueRide")
-                Text(
-                    text = "Thanks for riding with RogueRide! It's free, and building it runs on AI " +
-                        "tokens (and coffee). If you'd like to help keep it going, a donation of any size makes a " +
-                        "real difference. Scan the code below with your phone to chip in.",
-                    style = OrType.Body,
-                    color = OrColors.OnBackground,
-                    modifier = Modifier.padding(top = OrSpacing.sm),
-                )
-                Column(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    // Black on its own white square, quiet zone included, so it scans on the
-                    // app's dark background.
-                    Image(
-                        painter = painterResource(R.drawable.support_qr),
-                        contentDescription = "QR code for ${AboutLabels.display(AboutLabels.SUPPORT_URL)}",
-                        modifier = Modifier.size(QrSize),
-                    )
-                    Text(
-                        text = AboutLabels.display(AboutLabels.SUPPORT_URL),
-                        style = OrType.Subtitle,
-                        color = OrColors.OnBackground,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = OrSpacing.md),
-                    )
-                }
-            }
         }
     }
 }
-
-/** 37 modules (29 plus the quiet zone) at 6 dp each: big enough to scan from a phone held back. */
-private val QrSize = 222.dp
 
 @BikePreview
 @Composable
@@ -180,7 +143,7 @@ private fun AboutScreenPreview() {
     OpenRideTheme {
         AboutScreen(
             versionName = "1.1.0",
-            releaseNotes = "RogueRide 1.1: a music player, a home screen setting, and fixes.\n\n" +
+            releaseNotes = "RogueRIDE 1.1: a music player, a home screen setting, and fixes.\n\n" +
                 "Music player: see what's playing in your music app.",
             onDone = {},
         )

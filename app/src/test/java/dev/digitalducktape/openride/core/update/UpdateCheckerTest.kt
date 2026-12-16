@@ -10,11 +10,16 @@ import org.junit.Test
  * version and decides whether the release is newer.
  *
  * The authoritative version is the trailing integer in the APK asset filename
- * (`openride-<infix>-<versionCode>.apk`); the release tag/body are only for display.
+ * (`RogueRIDE-<version>.apk`); the release tag/body are only for display.
  */
 class UpdateCheckerTest {
 
     private val checker = UpdateChecker()
+
+    /** The release asset name for a build: `RogueRIDE-1.0.0.apk` for the bike, `RogueRIDE-<infix>-<code>.apk` otherwise. */
+    private fun apkName(infix: String, versionCode: Int): String =
+        if (infix == "real") "RogueRIDE-${versionCode / 10000}.${versionCode / 100 % 100}.${versionCode % 100}.apk"
+        else "RogueRIDE-$infix-$versionCode.apk"
 
     /** A `/releases/latest` payload carrying one bike (`real`) asset. */
     private fun releaseJson(
@@ -22,11 +27,11 @@ class UpdateCheckerTest {
         tag: String = "v0.2.0",
         body: String? = "Adds routes",
         infix: String = "real",
-        apkUrl: String = "https://github.com/o/r/releases/download/v0.2.0/openride-$infix-$versionCode.apk",
+        apkUrl: String = "https://github.com/o/r/releases/download/v0.2.0/${apkName(infix, versionCode)}",
     ): String = buildString {
-        append("""{"tag_name":"$tag","name":"OpenRide 0.2.0"""")
+        append("""{"tag_name":"$tag","name":"RogueRIDE 0.2.0"""")
         if (body != null) append(""","body":"$body"""")
-        append(""","assets":[{"name":"openride-$infix-$versionCode.apk","browser_download_url":"$apkUrl"}]}""")
+        append(""","assets":[{"name":"${apkName(infix, versionCode)}","browser_download_url":"$apkUrl"}]}""")
     }
 
     @Test
@@ -38,7 +43,7 @@ class UpdateCheckerTest {
         assertEquals(2, update.versionCode)
         assertEquals("0.2.0", update.versionName)
         assertEquals(
-            "https://github.com/o/r/releases/download/v0.2.0/openride-real-2.apk",
+            "https://github.com/o/r/releases/download/v0.2.0/RogueRIDE-0.0.2.apk",
             update.apkUrl,
         )
         assertEquals("Adds routes", update.notes)
@@ -75,8 +80,8 @@ class UpdateCheckerTest {
         // A release carrying both a mock and a real APK; the mock build must pick the mock one.
         val json = """
             {"tag_name":"v0.3.0","assets":[
-              {"name":"openride-real-4.apk","browser_download_url":"https://github.com/o/r/openride-real-4.apk"},
-              {"name":"openride-mock-4.apk","browser_download_url":"https://github.com/o/r/openride-mock-4.apk"}
+              {"name":"RogueRIDE-0.0.4.apk","browser_download_url":"https://github.com/o/r/RogueRIDE-0.0.4.apk"},
+              {"name":"RogueRIDE-mock-4.apk","browser_download_url":"https://github.com/o/r/RogueRIDE-mock-4.apk"}
             ]}
         """.trimIndent()
 
@@ -84,7 +89,7 @@ class UpdateCheckerTest {
 
         assertTrue(result is UpdateCheckResult.Available)
         assertEquals(
-            "https://github.com/o/r/openride-mock-4.apk",
+            "https://github.com/o/r/RogueRIDE-mock-4.apk",
             (result as UpdateCheckResult.Available).update.apkUrl,
         )
     }
@@ -102,10 +107,10 @@ class UpdateCheckerTest {
         val result = checker.evaluate(
             currentVersionCode = 1,
             assetInfix = "real",
-            releaseJson = releaseJson(apkUrl = "http://github.com/o/r/openride-real-2.apk"),
+            releaseJson = releaseJson(apkUrl = "http://github.com/o/r/RogueRIDE-0.0.2.apk"),
         )
 
-        assertEquals(UpdateCheckResult.Failed("The download link isn't secure, so RogueRide won't use it"), result)
+        assertEquals(UpdateCheckResult.Failed("The download link isn't secure, so RogueRIDE won't use it"), result)
     }
 
     @Test
@@ -119,7 +124,7 @@ class UpdateCheckerTest {
     fun `unknown extra fields in the release payload are tolerated`() {
         val json = """
             {"tag_name":"v1.0","id":42,"draft":false,"assets":[
-              {"name":"openride-real-9.apk","browser_download_url":"https://github.com/o/r/a.apk","size":123}
+              {"name":"RogueRIDE-0.0.9.apk","browser_download_url":"https://github.com/o/r/a.apk","size":123}
             ]}
         """.trimIndent()
 

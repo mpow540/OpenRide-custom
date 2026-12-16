@@ -1,6 +1,6 @@
-# Usage metrics in OpenRide
+# Usage metrics in RogueRIDE
 
-OpenRide can send anonymous usage metrics. Sharing is **off until you say yes**. The app asks once, and you can change your answer at any time.
+RogueRIDE can send anonymous usage metrics. Sharing is **off until you say yes**. The app asks once, and you can change your answer at any time.
 
 We use it to see which screens and features get used, and where things fail, so we know what to fix. That is all it is for.
 
@@ -12,11 +12,11 @@ The choice is **per tablet**. It covers every rider who uses that tablet. The in
 
 ## Who processes it
 
-Usage metrics go to [Aptabase](https://aptabase.com), an analytics service, using its US region. Aptabase says in its [privacy policy](https://aptabase.com/privacy) that US-region data is processed and stored in the United States. It says the IP address and user agent are "only processed in memory and are never stored". They are used to make a daily pseudonymous ID. Aptabase may also derive an approximate location, such as country, from the connection. Its policy does not say. OpenRide has no access to IP addresses.
+Usage metrics go to [Aptabase](https://aptabase.com), an analytics service, using its US region. Aptabase says in its [privacy policy](https://aptabase.com/privacy) that US-region data is processed and stored in the United States. It says the IP address and user agent are "only processed in memory and are never stored". They are used to make a daily pseudonymous ID. Aptabase may also derive an approximate location, such as country, from the connection. Its policy does not say. RogueRIDE has no access to IP addresses.
 
 Events from one visit to the app share a session ID that is not tied to a rider.
 
-**Retention** (checked 2026-11-12): Aptabase's privacy policy says analytics data is stored "for up to 5 years". Its pricing page does not state a retention period. OpenRide does not add any retention of its own.
+**Retention** (checked 2026-11-12): Aptabase's privacy policy says analytics data is stored "for up to 5 years". Its pricing page does not state a retention period. RogueRIDE does not add any retention of its own.
 
 **Volume** (checked 2026-11-12): Aptabase's pricing page lists a free tier of 20,000 events a month, and paid plans from $10 a month for 200,000 events.
 
@@ -49,7 +49,7 @@ Length values use buckets, not exact numbers. Ride, class and visit lengths: `<5
 | `overlay_setting` | `value`: on, off | Whether riders turn the floating metrics card off |
 | `overlay_permission` | `result`: granted, denied | Whether Android's "display over other apps" permission gets granted. Sent the first time you come back from that settings page |
 
-On `ride_end`, `overlay` says what the floating card did during the ride. `off`: it is turned off in Profile. `no_permission`: Android's permission isn't granted. `not_shown`: OpenRide stayed in front the whole ride. `shown`: it floated over another app. `used`: you also tapped it. `overlay_view` is the view it was on screen in longest, and `ended_from` says whether you ended the ride in OpenRide or from the card. Nothing on the card's screen, or the app it was over, is sent.
+On `ride_end`, `overlay` says what the floating card did during the ride. `off`: it is turned off in Profile. `no_permission`: Android's permission isn't granted. `not_shown`: RogueRIDE stayed in front the whole ride. `shown`: it floated over another app. `used`: you also tapped it. `overlay_view` is the view it was on screen in longest, and `ended_from` says whether you ended the ride in RogueRIDE or from the card. Nothing on the card's screen, or the app it was over, is sent.
 
 ### Classes
 

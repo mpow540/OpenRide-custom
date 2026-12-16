@@ -1,13 +1,16 @@
-OpenRide
-Copyright 2026 The OpenRide Authors
+RogueRIDE
+Copyright 2026 The RogueRIDE contributors
+
+RogueRIDE is a fork of OpenRide (https://github.com/digitalducktape/openride),
+Copyright 2026 The OpenRide Authors.
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-OpenRide is an independent, non-commercial project. It is not affiliated with,
+RogueRIDE is an independent, non-commercial project. It is not affiliated with,
 authorized, sponsored, or endorsed by Peloton Interactive, Inc. "Peloton" and
 "Peloton Bike" are trademarks of Peloton Interactive, Inc., used here only
-descriptively to identify the hardware OpenRide interoperates with (nominative
-fair use). OpenRide contains no Peloton source code, artwork, branding, audio,
+descriptively to identify the hardware RogueRIDE interoperates with (nominative
+fair use). RogueRIDE contains no Peloton source code, artwork, branding, audio,
 video, or class content.
 
 For the reverse-engineering / interoperability basis of the on-device sensor

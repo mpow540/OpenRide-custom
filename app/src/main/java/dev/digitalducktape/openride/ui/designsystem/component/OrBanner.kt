@@ -91,7 +91,7 @@ fun OrBanner(
 private fun OrBannerPreview() {
     OpenRideTheme {
         Column(Modifier.width(960.dp).padding(OrSpacing.lg), verticalArrangement = Arrangement.spacedBy(OrSpacing.md)) {
-            OrBanner("RogueRide 0.6.0 is available") {
+            OrBanner("RogueRIDE 0.6.0 is available") {
                 OrSecondaryButton("Dismiss", onClick = {})
                 OrAccentButton("Update", onClick = {})
             }

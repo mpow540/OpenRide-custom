@@ -141,7 +141,7 @@ class RideOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         val standby = container.streamingStandby
         scope.launch {
             // Hidden lasts until the rider next leaves OpenRide. Standby (Start ride over a
-            // streaming app) lasts until the rider comes back to RogueRide after leaving it.
+            // streaming app) lasts until the rider comes back to RogueRIDE after leaving it.
             var leftApp = false
             appInFront.collect { inFront ->
                 if (inFront) {
@@ -386,7 +386,7 @@ class RideOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Ride in progress", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shown while RogueRide records a ride, so it keeps recording behind other apps"
+                description = "Shown while RogueRIDE records a ride, so it keeps recording behind other apps"
                 setShowBadge(false)
             },
         )
@@ -399,7 +399,7 @@ class RideOverlayService : Service(), LifecycleOwner, SavedStateRegistryOwner {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_ride)
             .setContentTitle("Ride in progress")
-            .setContentText("RogueRide keeps recording while you use other apps")
+            .setContentText("RogueRIDE keeps recording while you use other apps")
             .setContentIntent(open)
             .addAction(0, "Show metrics", show)
             .setOngoing(true)

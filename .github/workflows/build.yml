@@ -1,10 +1,12 @@
-name: Custom build
+name: Build
 
-# Builds the bike APK (real-sensor variant) from this fork's custom branches and runs the Kotlin
-# unit tests. The APK is attached to the run as an artifact; nothing is published or released.
+# Builds the bike APK (real-sensor variant) and runs the Kotlin unit tests. Pushes to main and
+# custom/** branches attach the APK to the run as an artifact. Pushing a tag like v1.0.0 also
+# publishes a GitHub release whose only download is RogueRIDE-<version>.apk.
 on:
   push:
-    branches: ["custom/**"]
+    branches: [main, "custom/**"]
+    tags: ["v*"]
   workflow_dispatch:
 
 concurrency:
@@ -12,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -85,7 +87,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: openride-custom-real-apk
+          name: rogueride-apk
           path: app/build/outputs/apk/**/*.apk
           if-no-files-found: error
 
@@ -105,3 +107,19 @@ jobs:
           name: kotlin-test-report
           path: app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
+
+      - name: Publish release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gradle_version="$(grep -m1 'versionName = ' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')"
+          if [ "$version" != "$gradle_version" ]; then
+            echo "Tag v$version doesn't match versionName $gradle_version in app/build.gradle.kts"
+            exit 1
+          fi
+          apk="$(find app/build/outputs/apk -name '*.apk' | head -1)"
+          cp "$apk" "RogueRIDE-$version.apk"
+          notes="$(cat app/src/main/res/raw/release_notes.txt)"
+          gh release create "$GITHUB_REF_NAME" "RogueRIDE-$version.apk" --title "RogueRIDE $version" --notes "$notes"

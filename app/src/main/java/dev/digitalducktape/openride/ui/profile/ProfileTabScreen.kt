@@ -240,7 +240,7 @@ fun ProfileTabScreen(
             // What Android has to allow. Switches that need Android's own page go there; it's re-read on resume.
             OrSettingsGroup(title = "Permissions", stripe = OrColors.Teal) {
                 OrSettingsRow(
-                    title = "Set RogueRide as the home screen launcher",
+                    title = "Set RogueRIDE as the home screen launcher",
                     value = homeError,
                     valueColor = OrColors.Warning,
                 ) {
@@ -257,7 +257,7 @@ fun ProfileTabScreen(
                                 if (!isHome) chooseDefaultHome.launch(HomeScreenLauncher.chooseDefaultIntent(context))
                             }
                         },
-                        contentDescription = "Set RogueRide as the home screen launcher",
+                        contentDescription = "Set RogueRIDE as the home screen launcher",
                     )
                 }
                 OrSettingsDivider()
@@ -277,7 +277,7 @@ fun ProfileTabScreen(
                     onClick = onShowAbout,
                 )
                 OrSettingsDivider()
-                // PRD P1-5 (T12): Android's own settings, for when RogueRide is the launcher.
+                // PRD P1-5 (T12): Android's own settings, for when RogueRIDE is the launcher.
                 OrSettingsRow(
                     title = "Android settings",
                     value = "Wi-Fi, Bluetooth, volume, display",
@@ -375,7 +375,7 @@ fun ProfileTabScreen(
 
     if (confirmHomeOff) {
         OrConfirmDialog(
-            title = "Stop using RogueRide as home?",
+            title = "Stop using RogueRIDE as home?",
             text = "The bike will start into another home app instead. You can turn this back on here.",
             confirmText = "Turn off",
             onDismiss = { confirmHomeOff = false },

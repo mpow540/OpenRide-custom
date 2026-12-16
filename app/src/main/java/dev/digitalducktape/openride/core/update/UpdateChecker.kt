@@ -20,7 +20,7 @@ sealed interface UpdateCheckResult {
  * Pure: takes the raw `/releases/latest` JSON, the installed version code, and this build's asset
  * infix, does no I/O — so selection, parsing, and validation are unit-testable without a network.
  *
- * The version code is read from the APK asset filename (`openride-<infix>-<versionCode>.apk`)
+ * The version code is read from the APK asset filename (`RogueRIDE-<version>.apk`)
  * rather than any field GitHub provides, because a GitHub release has no notion of an Android
  * version code. The [assetInfix] (`real` for the bike build, `mock` for the dev build) keeps a
  * build from ever offering to install the wrong variant over itself.
@@ -37,15 +37,26 @@ class UpdateChecker(private val json: Json = DefaultJson) {
             return UpdateCheckResult.Failed("Couldn't read the latest release. Try again later")
         }
 
-        val pattern = Regex("""^openride-${Regex.escape(assetInfix)}-(\d+)\.apk$""")
+        // The bike build's asset is `RogueRIDE-<major>.<minor>.<patch>.apk`; its version code is
+        // major * 10000 + minor * 100 + patch (1.0.0 is 10000), the same scheme build.gradle.kts uses.
+        val real = assetInfix == "real"
+        val pattern = if (real) {
+            Regex("""^RogueRIDE-(\d+)\.(\d+)\.(\d+)\.apk$""")
+        } else {
+            Regex("""^RogueRIDE-${Regex.escape(assetInfix)}-(\d+)\.apk$""")
+        }
         val match = release.assets.firstNotNullOfOrNull { asset ->
-            pattern.matchEntire(asset.name)?.let { m -> asset to m.groupValues[1].toInt() }
+            pattern.matchEntire(asset.name)?.let { m ->
+                val g = m.groupValues
+                val code = if (real) g[1].toInt() * 10000 + g[2].toInt() * 100 + g[3].toInt() else g[1].toInt()
+                asset to code
+            }
         } ?: return UpdateCheckResult.Failed("The latest release has no download for this bike yet")
 
         val (asset, versionCode) = match
 
         if (!asset.browserDownloadUrl.startsWith(HTTPS_PREFIX, ignoreCase = true)) {
-            return UpdateCheckResult.Failed("The download link isn't secure, so RogueRide won't use it")
+            return UpdateCheckResult.Failed("The download link isn't secure, so RogueRIDE won't use it")
         }
 
         return if (versionCode > currentVersionCode) {

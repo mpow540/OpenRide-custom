@@ -1,9 +1,9 @@
 # Sensor Protocol — Bike Gen 2 and Bike+ (T3 / #3)
 
-How OpenRide reads live cadence / resistance / power off the Peloton Bike tablet, and how that
+How RogueRIDE reads live cadence / resistance / power off the Peloton Bike tablet, and how that
 was determined. Two boards are covered: the Bike Gen 2, which streams over `IV1Interface`, and
 the Bike+, which streams over `IBikeInterface`. This is an **interoperability reconstruction** for the owner's own
-hardware: OpenRide binds an exported, unguarded on-device service and reconstructs its binder
+hardware: RogueRIDE binds an exported, unguarded on-device service and reconstructs its binder
 interface as AIDL. No Peloton code is copied or redistributed; no DRM is circumvented; no class
 content is touched (see the PRD Non-Goals).
 
@@ -32,18 +32,18 @@ several binder interfaces — `IAffernetService`, `IV1Interface`, `IBikeInterfac
 The interface that actually streams the compact `BikeData` sensor frame via a simple
 register-a-callback model — and the one **grupetto has proven on Gen 2** — is **`IV1Interface`
 + `IV1Callback`**. Both interfaces share the same `BikeData` Parcelable, so the payload decode
-is identical either way; OpenRide binds the `IV1Interface` path because it matches grupetto's
+is identical either way; RogueRIDE binds the `IV1Interface` path because it matches grupetto's
 field-tested approach exactly.
 
 **That holds on the Gen 2 only.** On the Bike+ (board `topaz`, Android 10) `IV1Interface`
 binds, accepts `registerCallback`, and then never pushes a single frame — verified on-device
 with a rider actively pedaling. That board streams over `IBikeInterface`, which is also what
 the stock Peloton software holds bound there. Since the two boards cannot be told apart
-reliably up front, and the wrong guess fails *silently*, OpenRide binds both and keeps
+reliably up front, and the wrong guess fails *silently*, RogueRIDE binds both and keeps
 whichever delivers a frame. See "Board arbitration" below.
 
 Speed is intentionally absent from the service. The stock Peloton bike itself synthesises speed
-from power; OpenRide reproduces that (see "Speed" below).
+from power; RogueRIDE reproduces that (see "Speed" below).
 
 ## Transaction codes
 
@@ -52,22 +52,22 @@ AIDL assigns binder transaction codes 1..N in method-declaration order, so the r
 
 ### `IV1Interface` (bound binder)
 
-| Code | Method | Used by OpenRide |
+| Code | Method | Used by RogueRIDE |
 |---|---|---|
 | 1 | `registerCallback(IV1Callback, String)` | yes — subscribe to frames |
 | 2 | `unregisterCallback(IV1Callback, String)` | yes — on stop |
 | 3 | `setFakeDataMode(boolean): boolean` | verification only (no-rider frames) |
 | 4 | `setCallbackReportRate(int): int` | yes — request ~1 Hz |
 
-(The real interface has codes 5..15 too — calibration/Lxx/power-source calls OpenRide never
+(The real interface has codes 5..15 too — calibration/Lxx/power-source calls RogueRIDE never
 uses. Only 1..4 are reconstructed, since declaring more only risks signature drift.)
 
 ### `IBikeInterface` (bound binder, Bike+ path)
 
 Codes read directly out of the on-device APK's `IBikeInterface$Stub` `TRANSACTION_*` constants
-with `apkanalyzer dex code`, then confirmed identical in OpenRide's own generated stub.
+with `apkanalyzer dex code`, then confirmed identical in RogueRIDE's own generated stub.
 
-| Code | Method | Used by OpenRide |
+| Code | Method | Used by RogueRIDE |
 |---|---|---|
 | 1 | `getRPM(): long` | no (cross-check only) |
 | 2 | `getPower(): long` | no (cross-check only) |
@@ -80,7 +80,7 @@ with `apkanalyzer dex code`, then confirmed identical in OpenRide's own generate
 
 Codes 3, 4, 7..13 are declared in the reconstruction purely to hold the numbering. The real
 interface continues past 17 (calibration, bootloader, serial numbers, power-zone auto-follow);
-OpenRide stops at 17 because every method it uses sits at or below it.
+RogueRIDE stops at 17 because every method it uses sits at or below it.
 
 Two differences from `IV1Interface` worth noting: `setEnableFakeDataMode` takes an `int` rather
 than a `boolean` and has a separate `setDisableFakeDataMode()` at 18, and `registerCallback`
@@ -95,7 +95,7 @@ sits at 15 rather than 1.
 | 3 | `onCalibrationStatus(int, boolean, long)` | no-op (kept so codes 1/2 line up) |
 
 Codes 4..7 (`onOTAUpdateStatus`, `onDiagnosticDataChange`, `onMBSerial`, `onLogDataChange`) are
-not declared. The service fires them only in response to requests OpenRide never makes; if one
+not declared. The service fires them only in response to requests RogueRIDE never makes; if one
 did arrive, the generated stub returns false from `onTransact` and the `oneway` call is dropped.
 
 Confirmed `oneway` from the on-device proxy bytecode, which issues
@@ -178,7 +178,7 @@ build only; the fallback itself is covered by the unit tests above.
 
 ## `BikeData` payload layout
 
-The Parcelable is large; only the first fields matter to OpenRide and they sit at the very front
+The Parcelable is large; only the first fields matter to RogueRIDE and they sit at the very front
 (before any variable-length field), so they are captured before anything could desync. Full
 read order (matching the service's `writeToParcel`) is implemented and commented in
 `app/src/main/java/com/onepeloton/affernetservice/BikeData.kt`. The consumed fields:

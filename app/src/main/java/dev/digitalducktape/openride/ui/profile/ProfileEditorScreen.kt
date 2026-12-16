@@ -115,11 +115,11 @@ fun ProfileEditorRoute(
         } catch (_: ActivityNotFoundException) {
             cameraError = "No camera app available on this tablet"
         } catch (_: SecurityException) {
-            cameraError = "RogueRide needs camera access to take a photo"
+            cameraError = "RogueRIDE needs camera access to take a photo"
         }
     }
     val requestCameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) launchCamera() else cameraError = "RogueRide needs camera access to take a photo"
+        if (granted) launchCamera() else cameraError = "RogueRIDE needs camera access to take a photo"
     }
 
     ProfileEditorScreen(

@@ -18,5 +18,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "OpenRide"
+rootProject.name = "RogueRIDE"
 include(":app")

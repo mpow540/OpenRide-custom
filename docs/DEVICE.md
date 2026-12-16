@@ -14,16 +14,16 @@ reported working.
 | Firmware build (`ro.build.display.id`) | `RQ.250113.A` | `QT.250804.A` | `TA.260520.H` (Peloton OS `13.15.2008`) |
 | Sensor binder | `IV1Interface` | `IBikeInterface` | `IBikeInterface` (the `IV1Interface` bind is refused) |
 
-The `g700` column comes from a rider's report on #63 (OpenRide 1.0.0, AffernetService 3.2.1), not
+The `g700` column comes from a rider's report on #63 (RogueRIDE 1.0.0, AffernetService 3.2.1), not
 from a unit we have tested ourselves. On that tablet the sensor service refuses the V1 binder
 (`Denied: requested binder for V1 while attached to TITAN`, a null binding on our side) and
-`IBikeInterface` streams live cadence, power and resistance; OpenRide's interface fallback picks
+`IBikeInterface` streams live cadence, power and resistance; RogueRIDE's interface fallback picks
 that up with no device-specific code (see "Board arbitration" in `docs/SENSOR_PROTOCOL.md`).
 
 **Known caveat on the `g700` (reported, not fixed):** a few minutes after boot the stock Peloton
 app draws a full-screen overlay (for example a "subscription cancelled" banner) over the home
-screen, even with OpenRide set as home. It is a system overlay window, not a launcher, so
-OpenRide's home-screen setting can't stop it. The reporter's workaround is to disable the
+screen, even with RogueRIDE set as home. It is a system overlay window, not a launcher, so
+RogueRIDE's home-screen setting can't stop it. The reporter's workaround is to disable the
 Peloton app; see `docs/INSTALL.md`.
 
 Note that `ro.product.model` on the Bike+ reads `PLTN-TTR01`, which looks like a

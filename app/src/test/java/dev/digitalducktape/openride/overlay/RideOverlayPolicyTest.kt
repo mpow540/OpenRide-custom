@@ -33,7 +33,7 @@ class RideOverlayPolicyTest {
         // A ride ended from the card says it was saved, then Start ride comes back.
         assertEquals(OverlayDecision.Show(OverlayContent.Saved), decide(state = finished, endedHere = true, standby = true))
         assertEquals(OverlayDecision.Show(OverlayContent.Standby), decide(state = finished, standby = true))
-        // RogueRide in front: nothing floats, but the service stays for the next time it's left.
+        // RogueRIDE in front: nothing floats, but the service stays for the next time it's left.
         assertEquals(OverlayDecision.Show(OverlayContent.None), decide(state = RideSessionState.Idle, standby = true, appInFront = true))
         assertEquals(OverlayDecision.StopService, decide(state = RideSessionState.Idle))
     }

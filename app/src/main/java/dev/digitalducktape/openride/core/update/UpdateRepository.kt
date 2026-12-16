@@ -57,7 +57,7 @@ class UpdateRepository(
      */
     suspend fun downloadApk(update: AvailableUpdate): File? = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, UPDATES_DIR).apply { mkdirs() }
-        val target = File(dir, "openride-${update.versionCode}.apk")
+        val target = File(dir, "rogueride-${update.versionCode}.apk")
         try {
             fetcher.fetch(update.apkUrl).use { input ->
                 target.outputStream().use { output -> input.copyTo(output) }
@@ -92,6 +92,6 @@ class UpdateRepository(
          * offered upstream's APK. Unauthenticated: the repo must stay public.
          */
         const val LATEST_RELEASE_URL =
-            "https://api.github.com/repos/mpow540/OpenRide-custom/releases/latest"
+            "https://api.github.com/repos/mpow540/RogueRIDE/releases/latest"
     }
 }

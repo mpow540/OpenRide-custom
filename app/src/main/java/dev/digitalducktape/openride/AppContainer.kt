@@ -259,7 +259,7 @@ class AppContainer(private val applicationContext: Context) {
 
     /**
      * True from opening a streaming app on the Streaming tile until the rider is back in
-     * RogueRide: the floating card offers Start ride rather than a ride starting by itself.
+     * RogueRIDE: the floating card offers Start ride rather than a ride starting by itself.
      */
     val streamingStandby = MutableStateFlow(false)
 
@@ -635,7 +635,7 @@ class AppContainer(private val applicationContext: Context) {
     }
 }
 
-private const val GAMES_LOG_TAG = "RogueRideGames"
+private const val GAMES_LOG_TAG = "RogueRIDEGames"
 
 /** How often [AppContainer.riderMusic] looks again: a song starting reaches the games within a second. */
 private const val RIDER_MUSIC_CHECK_MS = 1_000L

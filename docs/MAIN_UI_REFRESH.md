@@ -1,6 +1,6 @@
 # Main UI refresh
 
-The plan for rebuilding OpenRide's main Compose UI: everything except the mini-games in `games/`
+The plan for rebuilding RogueRIDE's main Compose UI: everything except the mini-games in `games/`
 (Godot), which keep their own look. Branch `main-ui-refresh`, cut from `games-hub` at 710296f.
 
 Guidance came from the third-party Android skill
@@ -87,7 +87,7 @@ Today's design language: near-black background, `#E8442D` red-orange accent, whi
 
 ## 3. Target design
 
-**Name and voice.** "OpenRide" in a plain tracked wordmark, no logo marks borrowed from anyone.
+**Name and voice.** "RogueRIDE" in a plain tracked wordmark, no logo marks borrowed from anyone.
 No other brand's names, colours used as trade dress, icons, sounds or imagery.
 
 **Palette ("Night Road").** Blue-black instead of pure black, and a lime "signal" accent instead
@@ -271,7 +271,7 @@ Decisions taken while building phases 1–5, for whoever picks up phase 6:
 
 ## 8. The music mini player
 
-The rider's music, inside OpenRide, from whatever app plays it: no Spotify, Apple or Pandora
+The rider's music, inside RogueRIDE, from whatever app plays it: no Spotify, Apple or Pandora
 integration (rider's call, 2026-10-26; it replaces PR #62's open-the-app button, whose idea is
 kept for when nothing plays).
 
@@ -279,7 +279,7 @@ kept for when nothing plays).
   controls use. Reading another app's session needs Notification access; the do-nothing
   `NowPlayingListenerService` exists only so the rider can grant it.
 - **Two settings, in Profile → Music** (rider's ask, 2026-10-27): *Music app*, the app the
-  player opens, picked from icon tiles; and *Now playing*, which opens OpenRide's Notification
+  player opens, picked from icon tiles; and *Now playing*, which opens RogueRIDE's Notification
   access switch and says what it reads before Android's own warning ("all notifications") does.
 - **Controls are media-button events**, the way a headset sends them: SiriusXM ignored another
   app's direct play/pause, and Spotify doesn't offer a plain "play".
@@ -295,7 +295,7 @@ kept for when nothing plays).
   in one tap; before an app is chosen it asks with the same picker. Just Ride's panel keeps its
   size then, so nothing shifts when a song starts. Every app drops its session a while after a
   pause (Spotify at once, SiriusXM in minutes), so this is the usual state before a ride.
-- **No playlist picking in OpenRide.** On the bike (2026-10-27) only SiriusXM let OpenRide browse
+- **No playlist picking in RogueRIDE.** On the bike (2026-10-27) only SiriusXM let RogueRIDE browse
   its library; Spotify, Apple Music, Pandora and Plexamp refuse anyone but Android Auto and the
   like. The
   rider changes playlist in the app, one tap away.

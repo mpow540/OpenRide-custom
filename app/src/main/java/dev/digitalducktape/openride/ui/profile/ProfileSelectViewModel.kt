@@ -28,13 +28,13 @@ class ProfileSelectViewModel(
     val profiles: Flow<List<Profile>> = profileRepository.observeProfiles()
 
     init {
-        // RogueRide never asks the usage-metrics question (#85 upstream): it stays off.
+        // RogueRIDE never asks the usage-metrics question (#85 upstream): it stays off.
         if (consentStore.consent.value == Consent.Unasked) consentStore.set(Consent.Declined)
     }
 
     private val _showConsentPrompt = MutableStateFlow(false)
 
-    /** Always false in RogueRide: the usage-data question is never asked. */
+    /** Always false in RogueRIDE: the usage-data question is never asked. */
     val showConsentPrompt: StateFlow<Boolean> = _showConsentPrompt.asStateFlow()
 
     /** Share: consent is stored first, so the event announcing it is actually sent. */

@@ -15,7 +15,7 @@ enum class OverlayContent {
 
     /**
      * A streaming app was opened from the Streaming tile with no ride yet: a small Start ride
-     * button, and a way back to RogueRide (rider's bike test, 2026-12-09).
+     * button, and a way back to RogueRIDE (rider's bike test, 2026-12-09).
      */
     Standby,
 }
@@ -43,7 +43,7 @@ object RideOverlayPolicy {
      * @param hidden the rider closed the card; it comes back the next time they leave OpenRide.
      * @param endedHere the rider ended the ride from the card, so it says the ride was saved.
      * @param standby a streaming app was opened from the Streaming tile and the rider hasn't come
-     *   back to RogueRide since: with no ride recording, the card offers Start ride.
+     *   back to RogueRIDE since: with no ride recording, the card offers Start ride.
      */
     fun decide(
         state: RideSessionState,

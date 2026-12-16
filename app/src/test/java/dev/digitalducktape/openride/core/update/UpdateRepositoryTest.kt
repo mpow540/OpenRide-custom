@@ -50,9 +50,9 @@ class UpdateRepositoryTest {
 
     // The repository's hardcoded endpoint (kept in sync with UpdateRepository.LATEST_RELEASE_URL).
     private val latestReleaseUrl = "https://api.github.com/repos/mpow540/OpenRide-custom/releases/latest"
-    private val apkUrl = "https://github.com/digitalducktape/openride/releases/download/v0.7.0/openride-real-7.apk"
+    private val apkUrl = "https://github.com/digitalducktape/openride/releases/download/v0.7.0/RogueRIDE-0.0.7.apk"
     private val releaseBody =
-        """{"tag_name":"v0.7.0","body":"New","assets":[{"name":"openride-real-7.apk","browser_download_url":"$apkUrl"}]}"""
+        """{"tag_name":"v0.7.0","body":"New","assets":[{"name":"RogueRIDE-0.0.7.apk","browser_download_url":"$apkUrl"}]}"""
 
     @Before
     fun setUp() {
@@ -104,7 +104,7 @@ class UpdateRepositoryTest {
         assertNotNull(file)
         assertTrue(file!!.exists())
         assertEquals("APK-BYTES", file.readText())
-        assertEquals("openride-7.apk", file.name)
+        assertEquals("rogueride-7.apk", file.name)
         // Stays inside the app's cache dir — never anywhere the user or another app can swap it.
         assertTrue(file.canonicalPath.startsWith(context.cacheDir.canonicalPath))
     }
@@ -118,7 +118,7 @@ class UpdateRepositoryTest {
         val file = repository.downloadApk(update)
 
         assertNull(file)
-        assertFalse(File(File(context.cacheDir, "updates"), "openride-7.apk").exists())
+        assertFalse(File(File(context.cacheDir, "updates"), "rogueride-7.apk").exists())
     }
 
     @Test

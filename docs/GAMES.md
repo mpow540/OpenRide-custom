@@ -1,6 +1,6 @@
 # Mini-games
 
-OpenRide's games are a Godot project (`games/`) embedded in the Android app. Kotlin keeps
+RogueRIDE's games are a Godot project (`games/`) embedded in the Android app. Kotlin keeps
 everything it already owns: sensors, session timing, ride recording, profiles and the hub UI.
 Godot only renders the games and plays their audio. The design is epic
 [#31](https://github.com/digitalducktape/openride/issues/31); this page covers the parts every
@@ -620,7 +620,7 @@ Hub (Hub.gd)                 root Control; acts on what screens ask, talks to Se
   `ConfirmDialog`: the safe button left, the acting one right, far apart.
 - **Picks:** `HubPrefs` (`user://hub_prefs.cfg`, section `<rider>/hub`) keeps the last mode,
   length and difficulty per game, the difficulty per circuit, and the saved custom circuits
-  (`custom.1`-`custom.3`: `{v, slots, difficulty}`). Not in OpenRide's backup.
+  (`custom.1`-`custom.3`: `{v, slots, difficulty}`). Not in RogueRIDE's backup.
 - **Look:** the shared kit's house look (`HubTheme` on `GameTheme.house()`), each game's card in
   its accent (`HubTheme.LOOKS`, from UI_STYLE.md §4). Cards show `res://games/<id>/hub_card.png`
   (512x288, rendered from the game's own world by `tests/capture_hub_cards.gd`; re-run it when
@@ -1486,7 +1486,7 @@ capture:
 - **`log.tag.*` doesn't survive a reboot.** Set the tags after every boot, and check them with
   `getprop`. No app restart is needed: the app and Godot re-check the tag on every line.
 - **The ring buffer is 256 KiB, and logd prunes the chattiest app first.** With
-  `HeadTrackerFrames` on (30 lines a second), OpenRide is the chattiest app, so a capture taken
+  `HeadTrackerFrames` on (30 lines a second), RogueRIDE is the chattiest app, so a capture taken
   with `logcat -d` after the ride can contain only other apps' W lines. Enlarge the buffer, and
   record while riding.
 - **A live `adb logcat` over wireless ADB stops when ADB drops.** Record to a file on the

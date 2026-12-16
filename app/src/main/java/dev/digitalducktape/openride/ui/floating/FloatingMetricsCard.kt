@@ -163,7 +163,7 @@ fun FloatingRideSavedCard(onOpenApp: (() -> Unit)?, onDismiss: () -> Unit, modif
 
 /**
  * Over a streaming app opened from the Streaming tile, before any ride (rider's bike test,
- * 2026-12-09): a small Start ride button, a way back to RogueRide, and close. Nothing records
+ * 2026-12-09): a small Start ride button, a way back to RogueRIDE, and close. Nothing records
  * until the rider taps Start ride.
  */
 @Composable
@@ -174,7 +174,7 @@ fun FloatingStandbyCard(onStartRide: () -> Unit, onOpenApp: () -> Unit, onClose:
         horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm),
     ) {
         OrAccentButton(text = "Start ride", onClick = onStartRide)
-        CardIcon(OrIcons.OpenApp, "Open RogueRide", onOpenApp)
+        CardIcon(OrIcons.OpenApp, "Open RogueRIDE", onOpenApp)
         CardIcon(OrIcons.Close, "Hide", onClose)
     }
 }
@@ -409,7 +409,7 @@ private fun Expanded(
                     )
                     OrSecondaryButton(text = "End", icon = OrIcons.Stop, onClick = { confirmingEnd = true }, modifier = Modifier.buttonScrim())
                     Spacer(Modifier.weight(1f))
-                    actions.onOpenApp?.let { TextAction("Open RogueRide", OrIcons.OpenApp, it) }
+                    actions.onOpenApp?.let { TextAction("Open RogueRIDE", OrIcons.OpenApp, it) }
                 }
             }
         }
@@ -465,7 +465,7 @@ private fun CardSettings(scale: Float, row: List<FloatingMetricId>, seeThrough: 
         Spacer(Modifier.height(OrSpacing.xs))
         Row(horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm)) {
             OrSecondaryButton(text = "Shrink to bubble", onClick = { actions.onModeChange(FloatingMode.Bubble) })
-            actions.onClose?.let { OrSecondaryButton(text = "Hide until I leave RogueRide", onClick = it) }
+            actions.onClose?.let { OrSecondaryButton(text = "Hide until I leave RogueRIDE", onClick = it) }
         }
     }
 }

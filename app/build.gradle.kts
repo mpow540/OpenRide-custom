@@ -37,8 +37,8 @@ android {
         // API above 29 — see the audit note in docs/DEVICE.md.
         minSdk = 29
         targetSdk = 34
-        versionCode = 11
-        versionName = "1.4.0"
+        versionCode = 10000
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -48,7 +48,7 @@ android {
         buildConfigField("boolean", "USE_REAL_BIKE_SENSOR", "false")
 
         // T22 / #22: which release APK asset this build updates itself from. The self-updater
-        // matches `openride-<infix>-<versionCode>.apk` in the latest GitHub release, so a mock
+        // matches `RogueRIDE-<version>.apk` in the latest GitHub release, so a mock
         // dev build never offers to install the real bike APK over itself. Only the `real`
         // asset is published, so the mock build simply finds nothing and stays quiet.
         buildConfigField("String", "UPDATE_APK_ASSET_INFIX", "\"mock\"")

@@ -199,9 +199,9 @@ class FloatingMetricsCardTest {
     fun `inside OpenRide there is no open-app or hide button`() {
         mode = FloatingMode.Expanded
         show(withAppButtons = false)
-        compose.onNodeWithText("Open RogueRide").assertDoesNotExist()
+        compose.onNodeWithText("Open RogueRIDE").assertDoesNotExist()
         compose.onNodeWithContentDescription("Card settings").performClick()
-        compose.onNodeWithText("Hide until I leave RogueRide").assertDoesNotExist()
+        compose.onNodeWithText("Hide until I leave RogueRIDE").assertDoesNotExist()
     }
 
     @Test
