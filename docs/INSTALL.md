@@ -178,9 +178,9 @@ Check for updates**. (Because the check hits GitHub's public API unauthenticated
    notes into `app/src/main/res/raw/release_notes.txt` (starting `RogueRIDE <major.minor>`) and
    commit. **Settings → About & support** shows that file as the installed version's notes,
    offline; `AboutLabelsTest` fails if it names another version.
-2. Push a tag named `v<versionName>`, for example `v1.0.0`. The **Build** workflow builds the
-   bike APK, checks the tag matches `versionName`, and publishes a GitHub release with one file,
-   `RogueRIDE-<versionName>.apk`, as its only download.
+2. Push to `main`. When the **Build** workflow passes and no release exists yet for that
+   `versionName`, it publishes `v<versionName>` (for example `v1.0.0`) with one file,
+   `RogueRIDE-<versionName>.apk`, as its only download. Pushing a matching `v*` tag does the same.
 
 That filename is the whole contract: the app reads the version from it, so there's no separate
 manifest to maintain.

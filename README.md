@@ -69,7 +69,7 @@ RogueRIDE is a fork of **[OpenRide](https://github.com/digitalducktape/openride)
 - Kotlin and Jetpack Compose, single activity, `minSdk 29`, package `com.rogueriders.rogueride`
 - Room database for riders, rides and per-second ride samples
 - Sensor access sits behind a `BikeDataSource` abstraction with a simulated ride, so most development runs in a normal emulator
-- Pushing to `main` or a `custom/**` branch runs the **Build** workflow on GitHub Actions: unit tests, then the bike APK. Pushing a tag like `v1.0.0` also publishes it as a release
+- Pushing to `main` or a `custom/**` branch runs the **Build** workflow on GitHub Actions: unit tests, then the bike APK. A build on `main` with a new version number also publishes it as a release
 - More notes in [docs/](docs/)
 
 ## Independent project — not affiliated with Peloton
