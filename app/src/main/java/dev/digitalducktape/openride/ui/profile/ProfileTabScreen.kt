@@ -48,8 +48,6 @@ import dev.digitalducktape.openride.ui.common.ProfileAvatar
 import dev.digitalducktape.openride.ui.designsystem.OrColors
 import dev.digitalducktape.openride.ui.designsystem.OrSpacing
 import dev.digitalducktape.openride.ui.designsystem.OrType
-import dev.digitalducktape.openride.BuildConfig
-import dev.digitalducktape.openride.ui.about.AboutLabels
 import dev.digitalducktape.openride.ui.designsystem.component.OrConfirmDialog
 import dev.digitalducktape.openride.ui.designsystem.component.OrSecondaryButton
 import dev.digitalducktape.openride.ui.designsystem.component.OrSettingsDivider
@@ -87,7 +85,6 @@ fun ProfileTabScreen(
     onEditProfile: () -> Unit,
     onRestoreComplete: () -> Unit,
     onManageHeartRateStrap: () -> Unit,
-    onShowAbout: () -> Unit,
     onShowTelemetryInfo: () -> Unit,
     onManageContentSources: () -> Unit,
     onOpenVideoOverlay: () -> Unit = {},
@@ -271,12 +268,7 @@ fun ProfileTabScreen(
             }
 
             OrSettingsGroup(title = "Other", stripe = OrColors.Teal) {
-                OrSettingsRow(
-                    title = "About & support",
-                    value = AboutLabels.rowValue(BuildConfig.VERSION_NAME),
-                    onClick = onShowAbout,
-                )
-                OrSettingsDivider()
+                // About & support was taken off Settings (rider's ask, 2026-12-17).
                 // PRD P1-5 (T12): Android's own settings, for when RogueRide is the launcher.
                 OrSettingsRow(
                     title = "Android settings",
