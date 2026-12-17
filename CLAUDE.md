@@ -1,5 +1,10 @@
 # OpenRide agent notes
 
+## RogueRIDE handoff
+
+Before doing anything, read `docs/ROGUERIDE_HANDOFF.md` (what the app is, Matt's requirements, build flow,
+branches, backlog, gotchas). Before the session ends, update it with what changed.
+
 ## GodotPrompter
 
 The mini-games in `games/` are a Godot 4.7 project (GL Compatibility renderer).
