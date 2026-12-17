@@ -522,7 +522,7 @@ class DatabaseMigrationTest {
     }
 
     @Test
-    fun `migration 12 to 13 gives every existing rider the overlay at full size`() = runTest {
+    fun `migration 12 to 13 starts every existing rider on the smaller default overlay`() = runTest {
         val name = "migration-12-13.db"
         context.deleteDatabase(name)
         val db = openV1Database(name)

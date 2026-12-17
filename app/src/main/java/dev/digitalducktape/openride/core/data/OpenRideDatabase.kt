@@ -183,9 +183,9 @@ val MIGRATION_11_12 = object : androidx.room.migration.Migration(11, 12) {
     }
 }
 
-/** Schema 13: each rider's overlay size, 100 being the overlay as first built. */
+/** Schema 13: each rider's overlay size, starting a quarter smaller than the overlay as first built. */
 val MIGRATION_12_13 = object : androidx.room.migration.Migration(12, 13) {
     override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE profiles ADD COLUMN overlaySizePercent INTEGER NOT NULL DEFAULT 100")
+        db.execSQL("ALTER TABLE profiles ADD COLUMN overlaySizePercent INTEGER NOT NULL DEFAULT 75")
     }
 }

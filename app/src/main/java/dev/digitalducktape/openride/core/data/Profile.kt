@@ -27,7 +27,7 @@ import androidx.room.PrimaryKey
  * @param overlayShowDistance, overlayShowZone, overlayOpacityPercent this rider's video-ride
  *   overlay settings ([VideoOverlaySettings]). Added in schema version 11 ([MIGRATION_10_11]).
  * @param overlaySizePercent this rider's overlay size ([VideoOverlaySettings.sizePercent]). Added in
- *   schema version 13 ([MIGRATION_12_13]), 100 (the size as first built) for existing riders.
+ *   schema version 13 ([MIGRATION_12_13]), 75 (a quarter smaller than first built) for every rider.
  */
 @Entity(tableName = "profiles")
 data class Profile(
@@ -44,5 +44,5 @@ data class Profile(
     @ColumnInfo(defaultValue = "1") val overlayShowDistance: Boolean = true,
     @ColumnInfo(defaultValue = "1") val overlayShowZone: Boolean = true,
     @ColumnInfo(defaultValue = "42") val overlayOpacityPercent: Int = VideoOverlaySettings.DEFAULT_OPACITY_PERCENT,
-    @ColumnInfo(defaultValue = "100") val overlaySizePercent: Int = VideoOverlaySettings.DEFAULT_SIZE_PERCENT,
+    @ColumnInfo(defaultValue = "75") val overlaySizePercent: Int = VideoOverlaySettings.DEFAULT_SIZE_PERCENT,
 )

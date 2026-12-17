@@ -8,7 +8,8 @@ package dev.digitalducktape.openride.core.data
  * @param showZone the power-zone bar with zone number and FTP %.
  * @param opacityPercent how solid the overlay's black backing is: low is almost clear, high is
  *   solid. Kept within [MIN_OPACITY_PERCENT]..[MAX_OPACITY_PERCENT].
- * @param sizePercent how big the overlay is drawn, 100 being the size as first built: the slim
+ * @param sizePercent how big the overlay is drawn, 100 being the size as first built
+ *   (the default is [DEFAULT_SIZE_PERCENT]): the slim
  *   bar, the full panel and the gear's panel all grow or shrink with it, text and all. Kept
  *   within [MIN_SIZE_PERCENT]..[MAX_SIZE_PERCENT].
  */
@@ -30,8 +31,9 @@ data class VideoOverlaySettings(
         const val MIN_OPACITY_PERCENT = 10
         const val MAX_OPACITY_PERCENT = 95
 
-        const val DEFAULT_SIZE_PERCENT = 100
-        const val MIN_SIZE_PERCENT = 70
+        /** A quarter smaller than the overlay as first built (rider, 2026-12-17). */
+        const val DEFAULT_SIZE_PERCENT = 75
+        const val MIN_SIZE_PERCENT = 50
 
         /** The slim bar is 78% of the screen wide at 100, so 125 is about as wide as it can go. */
         const val MAX_SIZE_PERCENT = 125

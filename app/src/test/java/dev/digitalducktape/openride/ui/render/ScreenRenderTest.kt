@@ -147,9 +147,9 @@ class ScreenRenderTest {
         }
     }
 
-    @Test fun overlay_slim_small() = shot("04b_overlay_slim_70") {
+    @Test fun overlay_slim_small() = shot("04b_overlay_slim_50") {
         OpenRideTheme(avatarColor = rider.avatarColor) {
-            Scene { Box(Modifier.fillMaxSize()) { VideoMetricsOverlay(ride, expanded = false, onToggle = {}, modifier = Modifier.align(Alignment.BottomCenter), settings = VideoOverlaySettings(sizePercent = 70), onSettingsChange = {}) } }
+            Scene { Box(Modifier.fillMaxSize()) { VideoMetricsOverlay(ride, expanded = false, onToggle = {}, modifier = Modifier.align(Alignment.BottomCenter), settings = VideoOverlaySettings(sizePercent = 50), onSettingsChange = {}) } }
         }
     }
 

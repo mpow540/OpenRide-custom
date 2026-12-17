@@ -3,6 +3,9 @@ package dev.digitalducktape.openride.ui.ride
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +32,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -76,7 +81,7 @@ private val SlimItemHeight = 70.dp
  * be switched off, and the backing's transparency and the overlay's size set, per rider
  * ([VideoOverlaySettings]). Size scales the density the overlay is drawn at, so every dp and sp
  * in it (text, icons, gaps, the bar's height) grows or shrinks together, and each panel's share of
- * the screen's width with it.
+ * the screen's width with it. On a ride, pinching the overlay with two fingers sets the same size.
  * Speed and total output are not on it: they are on the ride summary. A paired heart-rate strap
  * still shows, as one small line under the zone bar. Colours come straight from [DarkPalette]:
  * the overlay is always dark, including in the settings preview of a light-theme rider.
@@ -94,10 +99,64 @@ fun VideoMetricsOverlay(
     onSettingsChange: ((VideoOverlaySettings) -> Unit)? = null,
 ) {
     val backing = Color.Black.copy(alpha = settings.opacity)
-    val scale = settings.scale
+    // A pinch resizes the overlay live and saves the size, as on the Size slider, when let go.
+    var pinchScale by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
+    val scale = pinchScale ?: settings.scale
+    val currentSettings by androidx.compose.runtime.rememberUpdatedState(settings)
+    val currentOnChange by androidx.compose.runtime.rememberUpdatedState(onSettingsChange)
+    val pinch = if (onSettingsChange == null) {
+        Modifier
+    } else {
+        Modifier.pointerInput(Unit) {
+            detectPinch(
+                onZoom = { zoom ->
+                    pinchScale = (currentSettings.scale * zoom).coerceIn(
+                        VideoOverlaySettings.MIN_SIZE_PERCENT / 100f,
+                        VideoOverlaySettings.MAX_SIZE_PERCENT / 100f,
+                    )
+                },
+                onEnd = {
+                    pinchScale?.let { currentOnChange?.invoke(currentSettings.copy(sizePercent = Math.round(it * 100))) }
+                    pinchScale = null
+                },
+            )
+        }
+    }
     val density = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
-        ScaledOverlay(uiState, expanded, onToggle, modifier, settings, onSettingsChange, backing, scale)
+    Box(modifier = modifier.then(pinch), contentAlignment = Alignment.BottomCenter) {
+        CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
+            ScaledOverlay(uiState, expanded, onToggle, Modifier, settings, onSettingsChange, backing, scale)
+        }
+    }
+}
+
+/**
+ * Two fingers on the overlay pinch it bigger or smaller: [onZoom] gets the zoom since the pinch
+ * began, [onEnd] runs when the last finger lifts. Read before the overlay's own buttons
+ * ([PointerEventPass.Initial]) and consumed while two fingers are down, so a pinch never also
+ * counts as a tap; a single finger passes straight through.
+ */
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectPinch(
+    onZoom: (Float) -> Unit,
+    onEnd: () -> Unit,
+) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var zoom = 1f
+        var pinching = false
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (event.changes.count { it.pressed } >= 2) {
+                zoom *= event.calculateZoom()
+                pinching = true
+                onZoom(zoom)
+                event.changes.forEach { it.consume() }
+            } else if (pinching) {
+                // The fingers lifting one at a time must not land as a tap either.
+                event.changes.forEach { it.consume() }
+            }
+        } while (event.changes.any { it.pressed })
+        if (pinching) onEnd()
     }
 }
 
