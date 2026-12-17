@@ -427,7 +427,7 @@ private fun InfoButton(contentDescription: String, onClick: () -> Unit) {
 }
 
 
-/** Settings' Dashboard group: the account (sign in or out) and the auto-upload switch. */
+/** Settings' Health Plus group (the rider's health dashboard): the account (sign in or out) and the auto-upload switch. */
 @Composable
 internal fun DashboardSettingsGroup(
     signedIn: Boolean,
@@ -439,13 +439,13 @@ internal fun DashboardSettingsGroup(
     modifier: Modifier = Modifier,
 ) {
     OrSettingsGroup(
-        title = "Dashboard",
+        title = "Health Plus",
         stripe = OrColors.Teal,
         headerIcon = dev.digitalducktape.openride.R.drawable.dashboard_icon,
         modifier = modifier,
     ) {
         OrSettingsRow(
-            title = "Dashboard account",
+            title = "Health Plus account",
             value = if (signedIn) "Connected · ${email.orEmpty()}" else "Not signed in",
             valueColor = if (signedIn) OrColors.Success else OrColors.OnSurfaceMuted,
         ) {
