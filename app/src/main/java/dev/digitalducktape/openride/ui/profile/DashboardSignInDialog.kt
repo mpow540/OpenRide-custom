@@ -46,19 +46,19 @@ fun DashboardSignInDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         containerColor = OrColors.Surface,
         shape = OrShapes.Medium,
-        title = { OrLabel(text = "Sign in to your dashboard", style = OrType.Title, color = OrColors.OnBackground) },
+        title = { OrLabel(text = "Sign in to Health+", style = OrType.Title, color = OrColors.OnBackground) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(OrSpacing.md)) {
                 OrTextField(
                     value = email,
                     onValueChange = { email = it.trim() },
-                    label = "Dashboard email",
+                    label = "Health+ email",
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 )
                 OrTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = "Dashboard password",
+                    label = "Health+ password",
                     error = error,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     password = true,

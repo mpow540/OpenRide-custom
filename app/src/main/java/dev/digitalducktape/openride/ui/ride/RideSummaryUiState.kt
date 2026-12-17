@@ -19,9 +19,9 @@ data class RideSummaryUiState(
     /** Suggested FTP in watts, or `null` for a ride under 20 minutes. */
     val suggestedFtp: Int? = null,
     val ftpApplied: Boolean = false,
-    /** "Send to dashboard" is waiting on the dashboard (Sending) or has gone through (Sent). */
+    /** "Send to Health+" is waiting on the dashboard (Sending) or has gone through (Sent). */
     val dashboard: DashboardSend = DashboardSend.Idle,
-    /** Why the last send failed, or an "Uploaded to dashboard" note after an automatic one. */
+    /** Why the last send failed, or an "Uploaded to Health+" note after an automatic one. */
     val dashboardNote: String? = null,
     /** Auto-upload sends this ride, so the button reads "Backed up" rather than offering to send. */
     val dashboardAuto: Boolean = false,
@@ -30,7 +30,7 @@ data class RideSummaryUiState(
     val dashboardButtonText: String get() = when (dashboard) {
         DashboardSend.Sent -> if (dashboardAuto) "Backed up ✓" else "Sent ✓"
         DashboardSend.Sending -> if (dashboardAuto) "Backing up…" else "Sending…"
-        DashboardSend.Idle -> "Send to dashboard"
+        DashboardSend.Idle -> "Send to Health+"
     }
 
     /** The tabs to offer: heart rate only when the ride recorded any. */
