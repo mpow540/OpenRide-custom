@@ -133,6 +133,8 @@ fun OpenRideNavHost(appContainer: AppContainer) {
                         appContainer.activeProfileHolder,
                         editActiveProfile = true,
                         units = appContainer.unitsSettings.system.value,
+                        rideSessionManager = appContainer.rideSessionManager,
+                        routeLoaded = { appContainer.routeHolder.activeRoute.value != null },
                     )
                 },
             )
@@ -142,6 +144,11 @@ fun OpenRideNavHost(appContainer: AppContainer) {
                 title = "Edit profile",
                 onSaved = { navController.popBackStack() },
                 onCancel = { navController.popBackStack() },
+                onFtpTestStarted = {
+                    navController.navigate(Destinations.InRide) {
+                        popUpTo(Destinations.ProfileEdit) { inclusive = true }
+                    }
+                },
             )
         }
 

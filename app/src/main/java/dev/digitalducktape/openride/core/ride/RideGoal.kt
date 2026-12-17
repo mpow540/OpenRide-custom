@@ -14,4 +14,7 @@ sealed interface RideGoal {
 
     /** Total mechanical output target, in kilojoules (matches [dev.digitalducktape.openride.core.data.Ride.outputKj]). */
     data class Output(val targetKj: Double) : RideGoal
+
+    /** The guided 20-minute FTP test ([FtpTest]), started from the rider's profile. */
+    data object FtpTest : RideGoal
 }
