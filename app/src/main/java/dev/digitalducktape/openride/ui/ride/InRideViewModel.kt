@@ -5,6 +5,7 @@ import dev.digitalducktape.openride.core.data.ProfileRepository
 import dev.digitalducktape.openride.core.data.Ride
 import dev.digitalducktape.openride.core.heartrate.HeartRateManager
 import dev.digitalducktape.openride.core.profile.ActiveProfileHolder
+import dev.digitalducktape.openride.core.ride.FtpTest
 import dev.digitalducktape.openride.core.ride.LiveAggregates
 import dev.digitalducktape.openride.core.ride.PowerZone
 import dev.digitalducktape.openride.core.ride.RideGoal
@@ -85,6 +86,9 @@ data class InRideUiState(
      * Fractional progress (0.0-1.0, clamped) toward [goal], or `null` when no goal is set or
      * the goal's target isn't a usable positive value.
      */
+    /** Where the FTP test stands, or `null` when this ride isn't one. */
+    val ftpTest: FtpTest.Status? get() = if (goal == RideGoal.FtpTest) FtpTest.status(elapsedSec) else null
+
     val goalProgress: Double?
         get() = when (val g = goal) {
             RideGoal.None -> null
@@ -92,6 +96,7 @@ data class InRideUiState(
                 ?.let { (elapsedSec.toDouble() / it).coerceIn(0.0, 1.0) }
             is RideGoal.Output -> (g.targetKj.takeIf { it > 0.0 })
                 ?.let { (liveOutputKj / it).coerceIn(0.0, 1.0) }
+            RideGoal.FtpTest -> (elapsedSec.toDouble() / FtpTest.TOTAL_SEC).coerceIn(0.0, 1.0)
         }
 }
 

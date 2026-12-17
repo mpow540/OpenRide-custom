@@ -26,6 +26,7 @@ internal object GoalForm {
         RideGoal.None -> GoalKind.None
         is RideGoal.Duration -> GoalKind.Duration
         is RideGoal.Output -> GoalKind.Output
+        RideGoal.FtpTest -> GoalKind.None
     }
 
     /** The minutes field's starting text: the current time goal, else blank. */
@@ -98,6 +99,7 @@ fun goalSummaryLabel(goal: RideGoal): String = when (goal) {
     RideGoal.None -> "No goal set"
     is RideGoal.Duration -> "Goal: ${goal.targetSec / 60} min"
     is RideGoal.Output -> "Goal: %.0f kJ".format(goal.targetKj)
+    RideGoal.FtpTest -> "FTP test"
 }
 
 @ComponentPreview

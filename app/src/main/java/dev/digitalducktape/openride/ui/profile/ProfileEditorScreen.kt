@@ -46,6 +46,7 @@ import dev.digitalducktape.openride.ui.designsystem.OrTheme
 import dev.digitalducktape.openride.ui.designsystem.OrColors
 import dev.digitalducktape.openride.ui.designsystem.OrSpacing
 import dev.digitalducktape.openride.ui.designsystem.OrType
+import dev.digitalducktape.openride.ui.designsystem.component.OrConfirmDialog
 import dev.digitalducktape.openride.ui.designsystem.component.OrEyebrow
 import dev.digitalducktape.openride.ui.designsystem.component.OrPrimaryButton
 import dev.digitalducktape.openride.ui.designsystem.component.OrSecondaryButton
@@ -79,8 +80,11 @@ fun ProfileEditorRoute(
     onSaved: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The FTP test ride has started: show the ride. */
+    onFtpTestStarted: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var showFtpTestIntro by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var cameraError by remember { mutableStateOf<String?>(null) }
@@ -139,9 +143,30 @@ fun ProfileEditorRoute(
         onEmojiSelected = viewModel::onAvatarEmojiChange,
         onSave = { scope.launch { viewModel.save() } },
         onCancel = onCancel,
+        onTakeFtpTest = { showFtpTestIntro = true },
         modifier = modifier,
     )
+
+    if (showFtpTestIntro) {
+        OrConfirmDialog(
+            title = "Take the 20-minute FTP test?",
+            text = FTP_TEST_INTRO,
+            confirmText = "Start test",
+            destructive = false,
+            onConfirm = {
+                showFtpTestIntro = false
+                if (viewModel.startFtpTest()) onFtpTestStarted()
+            },
+            onDismiss = { showFtpTestIntro = false },
+        )
+    }
 }
+
+/** What the FTP test asks of the rider, before it starts. */
+internal const val FTP_TEST_INTRO =
+    "About 35 minutes: a 10-minute easy warm-up, then 20 minutes at the hardest steady effort you " +
+        "can hold, then a 5-minute cool-down. The screen coaches you through each part. Your FTP is " +
+        "95% of your 20-minute average power, and you can save it to your profile at the end."
 
 /**
  * The profile form (PRD P0-3), stateless: one page that never scrolls, for the bike's 1280 × 672
@@ -169,6 +194,7 @@ fun ProfileEditorScreen(
     onSave: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    onTakeFtpTest: () -> Unit = {},
 ) {
     CompositionLocalProvider(LocalOrAccent provides riderAccent(uiState.avatarColor, light = OrTheme.palette.isLight)) {
         Column(modifier = modifier.fillMaxSize().background(OrColors.Background)) {
@@ -233,9 +259,34 @@ fun ProfileEditorScreen(
                         modifier = Modifier.padding(top = OrSpacing.sm),
                     )
                     FtpBarPreview(ftpInput = uiState.ftpInput, modifier = Modifier.padding(top = OrSpacing.md))
+                    if (uiState.ftpTestOffered) {
+                        FtpTestOffer(
+                            rideUnderway = uiState.rideUnderway,
+                            onTakeTest = onTakeFtpTest,
+                            modifier = Modifier.padding(top = OrSpacing.md),
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+/** Don't know your FTP? The guided 20-minute test, offered beside the FTP field. */
+@Composable
+private fun FtpTestOffer(rideUnderway: Boolean, onTakeTest: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(OrSpacing.md),
+    ) {
+        Text(
+            text = if (rideUnderway) "Finish your current ride to take the FTP test." else "Don't know your FTP? Take the 20-minute test.",
+            style = OrType.Caption,
+            color = OrColors.OnSurfaceMuted,
+            modifier = Modifier.weight(1f),
+        )
+        OrSecondaryButton(text = "Take FTP test", onClick = onTakeTest, enabled = !rideUnderway)
     }
 }
 

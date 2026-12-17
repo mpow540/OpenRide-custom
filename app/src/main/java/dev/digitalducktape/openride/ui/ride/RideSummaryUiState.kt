@@ -25,6 +25,8 @@ data class RideSummaryUiState(
     val dashboardNote: String? = null,
     /** Auto-upload sends this ride, so the button reads "Backed up" rather than offering to send. */
     val dashboardAuto: Boolean = false,
+    /** The guided FTP test's result, when this ride was the test just finished. */
+    val ftpTest: FtpTestSummary? = null,
 ) {
     /** The dashboard button's words for where the send stands. */
     val dashboardButtonText: String get() = when (dashboard) {
@@ -37,7 +39,7 @@ data class RideSummaryUiState(
     val metrics: List<RideMetric> get() = RideMetric.available(samples)
 
     /** The right-hand column (games, FTP suggestion) only shows when it has something. */
-    val hasSideColumn: Boolean get() = gameResults.isNotEmpty() || suggestedFtp != null
+    val hasSideColumn: Boolean get() = gameResults.isNotEmpty() || suggestedFtp != null || ftpTest != null
 
     companion object {
         /** The delete confirmation's body (#84): what goes, and that it can't come back. */
@@ -53,6 +55,12 @@ data class RideSummaryUiState(
             RideMetricStats.stats(metric, ride, samples).map { OrStatValue(it.label, it.value, it.unit) }
     }
 }
+
+/**
+ * A finished FTP test: the 20-minute effort's average power and the FTP it gives (95% of it),
+ * both `null` when the ride ended before the effort was over.
+ */
+data class FtpTestSummary(val effortAvgWatts: Int?, val ftp: Int?)
 
 /** Where a ride's trip to the rider's dashboard stands. */
 enum class DashboardSend { Idle, Sending, Sent }
