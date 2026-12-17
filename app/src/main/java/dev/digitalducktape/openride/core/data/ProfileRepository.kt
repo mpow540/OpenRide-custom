@@ -23,5 +23,6 @@ class ProfileRepository(private val profileDao: ProfileDao) {
         settings.showDistance,
         settings.showZone,
         settings.opacityPercent.coerceIn(VideoOverlaySettings.MIN_OPACITY_PERCENT, VideoOverlaySettings.MAX_OPACITY_PERCENT),
+        settings.sizePercent.coerceIn(VideoOverlaySettings.MIN_SIZE_PERCENT, VideoOverlaySettings.MAX_SIZE_PERCENT),
     )
 }

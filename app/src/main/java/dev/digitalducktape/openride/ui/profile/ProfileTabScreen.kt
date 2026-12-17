@@ -206,7 +206,7 @@ fun ProfileTabScreen(
                 OrSettingsDivider()
                 OrSettingsRow(
                     title = "Ride overlay",
-                    value = "Distance, zone bar, transparency",
+                    value = "Distance, zone bar, transparency, size",
                     onClick = onOpenVideoOverlay,
                 )
                 OrSettingsDivider()
