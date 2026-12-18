@@ -11,4 +11,6 @@ data class LiveAggregates(
     val avgPower: Int = 0,
     val maxPower: Int = 0,
     val avgResistance: Int = 0,
+    /** During an FTP test ([RideGoal.FtpTest]): the average power of the 20-minute effort so far. */
+    val testAvgPower: Int? = null,
 )

@@ -64,6 +64,7 @@ fun RideSummaryRoute(
     val samples by viewModel.samples.collectAsStateWithLifecycle()
     val suggestedFtp by viewModel.suggestedFtp.collectAsStateWithLifecycle()
     val ftpApplied by viewModel.ftpApplied.collectAsStateWithLifecycle()
+    val ftpTest by viewModel.ftpTest.collectAsStateWithLifecycle()
     val gameBadge by viewModel.gameBadge.collectAsStateWithLifecycle()
     val gameResults by viewModel.gameResults.collectAsStateWithLifecycle()
     val dashboard by viewModel.dashboard.collectAsStateWithLifecycle()
@@ -85,7 +86,7 @@ fun RideSummaryRoute(
     }
 
     RideSummaryScreen(
-        uiState = RideSummaryUiState(ride, samples, gameBadge, gameResults, suggestedFtp, ftpApplied, dashboard, dashboardNote, dashboardAuto),
+        uiState = RideSummaryUiState(ride, samples, gameBadge, gameResults, suggestedFtp, ftpApplied, dashboard, dashboardNote, dashboardAuto, ftpTest = ftpTest),
         onExportTcx = {
             val id = ride?.id
             viewModel.tcxContent()?.let { tcx ->
@@ -225,7 +226,15 @@ fun RideSummaryScreen(
                     if (uiState.gameResults.isNotEmpty()) {
                         GameResultsList(rows = uiState.gameResults, modifier = Modifier.fillMaxWidth().weight(1f, fill = false))
                     }
-                    uiState.suggestedFtp?.let { ftp ->
+                    val test = uiState.ftpTest
+                    if (test != null) {
+                        FtpTestResultCard(
+                            result = test,
+                            applied = uiState.ftpApplied,
+                            onApply = onApplyFtp,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else uiState.suggestedFtp?.let { ftp ->
                         FtpSuggestionCard(
                             suggestedFtp = ftp,
                             applied = uiState.ftpApplied,
@@ -291,6 +300,46 @@ private fun FtpSuggestionCard(
             OrLabel(text = "FTP updated", style = OrType.Button, color = OrColors.Success)
         } else {
             OrAccentButton(text = "Update FTP", onClick = onApply)
+        }
+    }
+}
+
+/**
+ * The guided FTP test's result: the new FTP (95% of the 20-minute average) with a button to
+ * save it to the rider's profile, or, for a test ended before the effort was over, why there
+ * is no FTP.
+ */
+@Composable
+private fun FtpTestResultCard(
+    result: FtpTestSummary,
+    applied: Boolean,
+    onApply: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.background(OrColors.Surface, OrShapes.Small).padding(OrSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(OrSpacing.sm),
+    ) {
+        OrEyebrow(text = "FTP test")
+        if (result.ftp == null || result.effortAvgWatts == null) {
+            OrLabel(text = "Test ended early", style = OrType.Title, color = OrColors.OnBackground)
+            Text(
+                text = "Your FTP comes from the full 20-minute effort. Take the test again from your profile.",
+                style = OrType.Body,
+                color = OrColors.OnSurfaceMuted,
+            )
+            return@Column
+        }
+        OrLabel(text = "Your FTP: ${result.ftp} W", style = OrType.ScreenTitle, color = OrColors.OnBackground)
+        Text(
+            text = "95% of your 20-minute average of ${result.effortAvgWatts} W",
+            style = OrType.Body,
+            color = OrColors.OnSurfaceMuted,
+        )
+        if (applied) {
+            OrLabel(text = "Saved to your profile", style = OrType.Button, color = OrColors.Success)
+        } else {
+            OrAccentButton(text = "Save FTP to profile", onClick = onApply)
         }
     }
 }

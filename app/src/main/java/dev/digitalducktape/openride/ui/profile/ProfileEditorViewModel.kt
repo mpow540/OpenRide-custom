@@ -4,6 +4,10 @@ import androidx.lifecycle.ViewModel
 import dev.digitalducktape.openride.core.data.Profile
 import dev.digitalducktape.openride.core.data.ProfileRepository
 import dev.digitalducktape.openride.core.profile.ActiveProfileHolder
+import dev.digitalducktape.openride.core.ride.RideGoal
+import dev.digitalducktape.openride.core.ride.RideSessionManager
+import dev.digitalducktape.openride.core.ride.RideSessionState
+import dev.digitalducktape.openride.core.telemetry.RideEntry
 import dev.digitalducktape.openride.core.telemetry.NoOpTelemetry
 import dev.digitalducktape.openride.core.telemetry.ProfileCreated
 import dev.digitalducktape.openride.core.telemetry.Telemetry
@@ -33,6 +37,10 @@ data class ProfileEditorUiState(
     val ftpInput: String = "",
     val ftpError: String? = null,
     val saved: Boolean = false,
+    /** Editing an existing rider, who can take the guided FTP test from here (not when adding one). */
+    val ftpTestOffered: Boolean = false,
+    /** A ride is already underway, so the FTP test can't start until it ends. */
+    val rideUnderway: Boolean = false,
 )
 
 /**
@@ -51,8 +59,13 @@ class ProfileEditorViewModel(
     private val telemetry: Telemetry = NoOpTelemetry,
     /** The unit the weight is typed in (#103), as Settings had it when the form opened. */
     private val units: UnitSystem = UnitSystem.Imperial,
+    /** Starts the guided FTP test ride; `null` (tests, Add rider) offers no test. */
+    private val rideSessionManager: RideSessionManager? = null,
+    private val routeLoaded: () -> Boolean = { false },
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(ProfileEditorUiState(units = units))
+    private val _uiState = MutableStateFlow(
+        ProfileEditorUiState(units = units, ftpTestOffered = editActiveProfile && rideSessionManager != null),
+    )
     val uiState: StateFlow<ProfileEditorUiState> = _uiState.asStateFlow()
 
     private var loadedForEdit = false
@@ -75,7 +88,24 @@ class ProfileEditorViewModel(
             weightInput = profile.weightKg?.let(units::formatWeight) ?: "",
             units = units,
             ftpInput = profile.ftp?.toString() ?: "",
+            ftpTestOffered = rideSessionManager != null,
+            rideUnderway = rideSessionManager?.state?.value.let {
+                it == RideSessionState.Active || it == RideSessionState.Paused
+            },
         )
+    }
+
+    /**
+     * Starts the guided 20-minute FTP test ([dev.digitalducktape.openride.core.ride.FtpTest]) as a Just Ride for the active rider.
+     * Returns `false`, starting nothing, without a rider or with a ride already underway.
+     * Unsaved edits on the form are left behind: the test saves its FTP from the ride summary.
+     */
+    fun startFtpTest(): Boolean {
+        val manager = rideSessionManager ?: return false
+        val profileId = activeProfileHolder.activeProfileId.value ?: return false
+        if (manager.state.value != RideSessionState.Idle) return false
+        manager.setGoal(RideGoal.FtpTest)
+        return manager.start(profileId, entry = RideEntry.HOME_QUICK_START, route = routeLoaded())
     }
 
     fun onNameChange(name: String) {
