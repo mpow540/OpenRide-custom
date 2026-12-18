@@ -3,6 +3,9 @@ package dev.digitalducktape.openride.ui.ride
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -28,6 +32,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.digitalducktape.openride.core.data.VideoOverlaySettings
@@ -48,6 +56,13 @@ private val DistanceColor = Color(0xFF7BD8A8)
 private val ZoneBoxColor = Color(0x4D000000)
 
 private const val PanelWidthFraction = 0.69f
+private const val QuickWidthFraction = 0.36f
+
+/** No panel grows wider than this share of the screen, whatever the rider's size. */
+private const val MaxWidthFraction = 0.98f
+
+/** A width fraction grown or shrunk with the rider's overlay size. */
+private fun scaledWidth(fraction: Float, scale: Float) = (fraction * scale).coerceAtMost(MaxWidthFraction)
 
 /** The slim bar: wider and much lower than the panel (about 11% of the screen against 20%). */
 private const val SlimWidthFraction = 0.78f
@@ -63,7 +78,10 @@ private val SlimItemHeight = 70.dp
  * The panel has the output as one big number in the middle, with its running average and best to
  * either side, the power-zone bar beneath it (hidden while the rider has no FTP), and cadence and
  * resistance in their own columns, set off by thin dividers. Distance and the zone bar can each
- * be switched off, and the backing's transparency set, per rider ([VideoOverlaySettings]).
+ * be switched off, and the backing's transparency and the overlay's size set, per rider
+ * ([VideoOverlaySettings]). Size scales the density the overlay is drawn at, so every dp and sp
+ * in it (text, icons, gaps, the bar's height) grows or shrinks together, and each panel's share of
+ * the screen's width with it. On a ride, pinching the overlay with two fingers sets the same size.
  * Speed and total output are not on it: they are on the ride summary. A paired heart-rate strap
  * still shows, as one small line under the zone bar. Colours come straight from [DarkPalette]:
  * the overlay is always dark, including in the settings preview of a light-theme rider.
@@ -77,12 +95,84 @@ fun VideoMetricsOverlay(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     settings: VideoOverlaySettings = VideoOverlaySettings(),
-    /** With this, the slim bar gets a small gear that opens Distance, Zone bar and Transparency. */
+    /** With this, the slim bar gets a small gear that opens Distance, Zone bar, Transparency and Size. */
     onSettingsChange: ((VideoOverlaySettings) -> Unit)? = null,
 ) {
     val backing = Color.Black.copy(alpha = settings.opacity)
+    // A pinch resizes the overlay live and saves the size, as on the Size slider, when let go.
+    var pinchScale by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
+    val scale = pinchScale ?: settings.scale
+    val currentSettings by androidx.compose.runtime.rememberUpdatedState(settings)
+    val currentOnChange by androidx.compose.runtime.rememberUpdatedState(onSettingsChange)
+    val pinch = if (onSettingsChange == null) {
+        Modifier
+    } else {
+        Modifier.pointerInput(Unit) {
+            detectPinch(
+                onZoom = { zoom ->
+                    pinchScale = (currentSettings.scale * zoom).coerceIn(
+                        VideoOverlaySettings.MIN_SIZE_PERCENT / 100f,
+                        VideoOverlaySettings.MAX_SIZE_PERCENT / 100f,
+                    )
+                },
+                onEnd = {
+                    pinchScale?.let { currentOnChange?.invoke(currentSettings.copy(sizePercent = Math.round(it * 100))) }
+                    pinchScale = null
+                },
+            )
+        }
+    }
+    val density = LocalDensity.current
+    Box(modifier = modifier.then(pinch), contentAlignment = Alignment.BottomCenter) {
+        CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
+            ScaledOverlay(uiState, expanded, onToggle, Modifier, settings, onSettingsChange, backing, scale)
+        }
+    }
+}
+
+/**
+ * Two fingers on the overlay pinch it bigger or smaller: [onZoom] gets the zoom since the pinch
+ * began, [onEnd] runs when the last finger lifts. Read before the overlay's own buttons
+ * ([PointerEventPass.Initial]) and consumed while two fingers are down, so a pinch never also
+ * counts as a tap; a single finger passes straight through.
+ */
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectPinch(
+    onZoom: (Float) -> Unit,
+    onEnd: () -> Unit,
+) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var zoom = 1f
+        var pinching = false
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (event.changes.count { it.pressed } >= 2) {
+                zoom *= event.calculateZoom()
+                pinching = true
+                onZoom(zoom)
+                event.changes.forEach { it.consume() }
+            } else if (pinching) {
+                // The fingers lifting one at a time must not land as a tap either.
+                event.changes.forEach { it.consume() }
+            }
+        } while (event.changes.any { it.pressed })
+        if (pinching) onEnd()
+    }
+}
+
+@Composable
+private fun ScaledOverlay(
+    uiState: InRideUiState,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier,
+    settings: VideoOverlaySettings,
+    onSettingsChange: ((VideoOverlaySettings) -> Unit)?,
+    backing: Color,
+    scale: Float,
+) {
     if (expanded) {
-        ExpandedPanel(uiState = uiState, settings = settings, backing = backing, onMinimize = onToggle, modifier = modifier)
+        ExpandedPanel(uiState = uiState, settings = settings, backing = backing, onMinimize = onToggle, scale = scale, modifier = modifier)
     } else {
         var quickOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
         Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
@@ -91,6 +181,7 @@ fun VideoMetricsOverlay(
                 settings = settings,
                 backing = backing,
                 onExpand = onToggle,
+                scale = scale,
                 onGear = if (onSettingsChange != null) ({ quickOpen = !quickOpen }) else null,
             )
             if (quickOpen && onSettingsChange != null) {
@@ -98,6 +189,7 @@ fun VideoMetricsOverlay(
                     settings = settings,
                     onChange = onSettingsChange,
                     onClose = { quickOpen = false },
+                    scale = scale,
                     modifier = Modifier.padding(bottom = SlimHeight + SlimTabHeight + OrSpacing.md),
                 )
             }
@@ -105,17 +197,21 @@ fun VideoMetricsOverlay(
     }
 }
 
-/** The gear's small panel: Distance, Zone bar and Transparency, saved for the rider as they change. */
+/** The gear's small panel: Distance, Zone bar, Transparency and Size, saved for the rider as they change. */
 @Composable
 private fun QuickSettings(
     settings: VideoOverlaySettings,
     onChange: (VideoOverlaySettings) -> Unit,
     onClose: () -> Unit,
+    scale: Float,
     modifier: Modifier = Modifier,
 ) {
+    // Size changes as the slider is let go: resizing the panel under a moving thumb would fight
+    // the drag.
+    var draggingSize by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
     Column(
         modifier = modifier
-            .fillMaxWidth(0.36f)
+            .fillMaxWidth(scaledWidth(QuickWidthFraction, scale))
             .clip(RoundedCornerShape(16.dp))
             .background(Color.Black.copy(alpha = 0.72f))
             .padding(OrSpacing.lg),
@@ -138,6 +234,16 @@ private fun QuickSettings(
             onValueChange = { onChange(settings.copy(opacityPercent = it.toInt())) },
             valueRange = VideoOverlaySettings.MIN_OPACITY_PERCENT.toFloat()..VideoOverlaySettings.MAX_OPACITY_PERCENT.toFloat(),
         )
+        Text(text = "Size ${draggingSize?.toInt() ?: settings.sizePercent}%", style = OrType.Caption, color = DarkPalette.onSurfaceMuted)
+        androidx.compose.material3.Slider(
+            value = draggingSize ?: settings.sizePercent.toFloat(),
+            onValueChange = { draggingSize = it },
+            onValueChangeFinished = {
+                draggingSize?.let { onChange(settings.copy(sizePercent = it.toInt())) }
+                draggingSize = null
+            },
+            valueRange = VideoOverlaySettings.MIN_SIZE_PERCENT.toFloat()..VideoOverlaySettings.MAX_SIZE_PERCENT.toFloat(),
+        )
     }
 }
 
@@ -159,12 +265,13 @@ private fun ExpandedPanel(
     settings: VideoOverlaySettings,
     backing: Color,
     onMinimize: () -> Unit,
+    scale: Float,
     modifier: Modifier = Modifier,
 ) {
     val live = uiState.sensorsAvailable
     val dash = "--"
 
-    Box(modifier = modifier.padding(bottom = OrSpacing.lg).fillMaxWidth(PanelWidthFraction)) {
+    Box(modifier = modifier.padding(bottom = OrSpacing.lg).fillMaxWidth(scaledWidth(PanelWidthFraction, scale))) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -351,6 +458,7 @@ private fun SlimBar(
     settings: VideoOverlaySettings,
     backing: Color,
     onExpand: () -> Unit,
+    scale: Float,
     modifier: Modifier = Modifier,
     onGear: (() -> Unit)? = null,
 ) {
@@ -359,7 +467,7 @@ private fun SlimBar(
     val ftp = uiState.ftp?.takeIf { it > 0 }?.takeIf { settings.showZone }
     val watts = uiState.metrics.powerWatts
     Column(
-        modifier = modifier.padding(bottom = OrSpacing.sm).fillMaxWidth(SlimWidthFraction),
+        modifier = modifier.padding(bottom = OrSpacing.sm).fillMaxWidth(scaledWidth(SlimWidthFraction, scale)),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(

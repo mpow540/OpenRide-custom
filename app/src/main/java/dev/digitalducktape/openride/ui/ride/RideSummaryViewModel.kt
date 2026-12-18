@@ -63,16 +63,16 @@ class RideSummaryViewModel(
         _dashboard.value = if (result is dev.digitalducktape.openride.core.dashboard.UploadResult.Sent) DashboardSend.Sent else DashboardSend.Idle
         _dashboardNote.value = when (result) {
             is dev.digitalducktape.openride.core.dashboard.UploadResult.Sent ->
-                if (automatic) AUTO_SENT_NOTE else "Sent to your dashboard"
+                if (automatic) AUTO_SENT_NOTE else "Sent to Health+"
             is dev.digitalducktape.openride.core.dashboard.UploadResult.Failed -> "Not sent: ${result.message}"
-            is dev.digitalducktape.openride.core.dashboard.UploadResult.NotSignedIn -> "Sign in to your dashboard to send this ride"
+            is dev.digitalducktape.openride.core.dashboard.UploadResult.NotSignedIn -> "Sign in to Health+ to send this ride"
         }
         return result
     }
 
     fun saveDashboardLogin(login: dev.digitalducktape.openride.core.dashboard.DashboardLogin) {
         _ride.value?.let { dashboardStore?.setLogin(it.profileId, login) }
-        _dashboardNote.value = "Signed in to your dashboard as ${login.email.orEmpty()}"
+        _dashboardNote.value = "Signed in to Health+ as ${login.email.orEmpty()}"
     }
 
     /**
@@ -192,6 +192,6 @@ class RideSummaryViewModel(
     }
 
     companion object {
-        const val AUTO_SENT_NOTE = "Backed up to your dashboard automatically"
+        const val AUTO_SENT_NOTE = "Backed up to Health+ automatically"
     }
 }

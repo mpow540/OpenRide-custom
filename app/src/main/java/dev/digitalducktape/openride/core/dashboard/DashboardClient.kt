@@ -71,9 +71,9 @@ class SupabaseDashboardApi(
             if (wrongLogin && (code == 400 || code == 401)) throw IOException("That email or password didn't work")
             throw IOException(
                 when (code) {
-                    401 -> "Your dashboard sign-in has run out. Sign in again in Settings"
-                    403 -> "The dashboard turned the ride away (403). Check its bike_rides permissions"
-                    else -> "Dashboard answered $code"
+                    401 -> "Your Health+ sign-in has run out. Sign in again in Settings"
+                    403 -> "Health+ turned the ride away (403). Check its bike_rides permissions"
+                    else -> "Health+ answered $code"
                 },
             )
         } finally {

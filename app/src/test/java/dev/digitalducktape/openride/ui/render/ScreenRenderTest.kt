@@ -210,6 +210,24 @@ class ScreenRenderTest {
         }
     }
 
+    @Test fun overlay_slim_small() = shot("04b_overlay_slim_50") {
+        OpenRideTheme(avatarColor = rider.avatarColor) {
+            Scene { Box(Modifier.fillMaxSize()) { VideoMetricsOverlay(ride, expanded = false, onToggle = {}, modifier = Modifier.align(Alignment.BottomCenter), settings = VideoOverlaySettings(sizePercent = 50), onSettingsChange = {}) } }
+        }
+    }
+
+    @Test fun overlay_slim_large() = shot("04c_overlay_slim_125") {
+        OpenRideTheme(avatarColor = rider.avatarColor) {
+            Scene { Box(Modifier.fillMaxSize()) { VideoMetricsOverlay(ride, expanded = false, onToggle = {}, modifier = Modifier.align(Alignment.BottomCenter), settings = VideoOverlaySettings(sizePercent = 125), onSettingsChange = {}) } }
+        }
+    }
+
+    @Test fun overlay_full_large() = shot("03b_overlay_full_125") {
+        OpenRideTheme(avatarColor = rider.avatarColor) {
+            Scene { Box(Modifier.fillMaxSize()) { VideoMetricsOverlay(ride, expanded = true, onToggle = {}, modifier = Modifier.align(Alignment.BottomCenter), settings = VideoOverlaySettings(sizePercent = 125)) } }
+        }
+    }
+
     private val saved = listOf(
         SavedVideo(1, "s1", "Sunrise mountain pass", photo("thumb_sunset.jpg"), "Scenic Miles", null, 48 * 60 + 5, 2),
         SavedVideo(1, "s2", "Tempo builder ride", photo("thumb_road_pair.jpg"), "Watt Works", null, 30 * 60, 1),

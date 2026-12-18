@@ -86,14 +86,18 @@ fun MainScaffold(
     val backStackEntry by innerNavController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
-    // Single top, state saved/restored per tab.
+    // Single top, state saved/restored per tab. Home is the exception: it is the start
+    // destination, and a non-inclusive popUpTo with saveState maps the popped tab's saved stack
+    // to Home itself, so restoreState on Home put that tab (or YouTube search) straight back and
+    // the Home button seemed to do nothing (rider's bike test, 2026-12-17). Home never restores.
     fun navigateToTab(route: String) {
+        val isStart = route == TopLevelDestination.Start.route
         innerNavController.navigate(route) {
             popUpTo(innerNavController.graph.findStartDestination().id) {
                 saveState = true
             }
             launchSingleTop = true
-            restoreState = true
+            restoreState = !isStart
         }
     }
 
@@ -349,7 +353,6 @@ fun MainScaffold(
                         // "switch rider": pairing is a full-screen flow, not a fifth tab.
                         outerNavController.navigate(Destinations.HrPairing)
                     },
-                    onShowAbout = { outerNavController.navigate(Destinations.About) },
                     onShowTelemetryInfo = { outerNavController.navigate(Destinations.TelemetryInfo) },
                     onManageContentSources = {
                         outerNavController.navigate(Destinations.ContentSources)
