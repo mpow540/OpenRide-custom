@@ -133,6 +133,9 @@ class RideSessionManager(
     private var sumResistance: Long = 0
     private var maxCadenceSeen: Int = 0
     private var maxPowerSeen: Int = 0
+    // The FTP test's 20-minute effort so far (only while the goal is RideGoal.FtpTest).
+    private var testPowerSum: Long = 0
+    private var testSeconds: Int = 0
 
     /**
      * Starts a new ride for [profileId]. No-op if not currently [RideSessionState.Idle].
@@ -163,6 +166,8 @@ class RideSessionManager(
         sumResistance = 0
         maxCadenceSeen = 0
         maxPowerSeen = 0
+        testPowerSum = 0
+        testSeconds = 0
         _elapsedSec.value = 0
         _distanceMiles.value = 0.0
         _liveAggregates.value = LiveAggregates()
@@ -410,6 +415,11 @@ class RideSessionManager(
                 maxCadenceSeen = max(maxCadenceSeen, metrics.cadenceRpm)
                 maxPowerSeen = max(maxPowerSeen, metrics.powerWatts)
 
+                if (_goal.value == RideGoal.FtpTest && FtpTest.inEffort(newElapsed - 1)) {
+                    testPowerSum += metrics.powerWatts
+                    testSeconds++
+                }
+
                 val n = sampleBuffer.size
                 _liveAggregates.value = LiveAggregates(
                     avgCadence = (sumCadence / n).toInt(),
@@ -417,6 +427,7 @@ class RideSessionManager(
                     avgPower = (sumPower / n).toInt(),
                     maxPower = maxPowerSeen,
                     avgResistance = (sumResistance / n).toInt(),
+                    testAvgPower = if (testSeconds > 0) (testPowerSum / testSeconds).toInt() else null,
                 )
 
                 // Freewheel detection (PRD #20/T20): once the rider has actually pedaled this

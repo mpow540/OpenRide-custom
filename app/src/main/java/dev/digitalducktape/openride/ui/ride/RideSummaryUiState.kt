@@ -19,25 +19,27 @@ data class RideSummaryUiState(
     /** Suggested FTP in watts, or `null` for a ride under 20 minutes. */
     val suggestedFtp: Int? = null,
     val ftpApplied: Boolean = false,
-    /** "Send to dashboard" is waiting on the dashboard (Sending) or has gone through (Sent). */
+    /** "Send to Health+" is waiting on the dashboard (Sending) or has gone through (Sent). */
     val dashboard: DashboardSend = DashboardSend.Idle,
-    /** Why the last send failed, or an "Uploaded to dashboard" note after an automatic one. */
+    /** Why the last send failed, or an "Uploaded to Health+" note after an automatic one. */
     val dashboardNote: String? = null,
     /** Auto-upload sends this ride, so the button reads "Backed up" rather than offering to send. */
     val dashboardAuto: Boolean = false,
+    /** The guided FTP test's result, when this ride was the test just finished. */
+    val ftpTest: FtpTestSummary? = null,
 ) {
     /** The dashboard button's words for where the send stands. */
     val dashboardButtonText: String get() = when (dashboard) {
         DashboardSend.Sent -> if (dashboardAuto) "Backed up ✓" else "Sent ✓"
         DashboardSend.Sending -> if (dashboardAuto) "Backing up…" else "Sending…"
-        DashboardSend.Idle -> "Send to dashboard"
+        DashboardSend.Idle -> "Send to Health+"
     }
 
     /** The tabs to offer: heart rate only when the ride recorded any. */
     val metrics: List<RideMetric> get() = RideMetric.available(samples)
 
     /** The right-hand column (games, FTP suggestion) only shows when it has something. */
-    val hasSideColumn: Boolean get() = gameResults.isNotEmpty() || suggestedFtp != null
+    val hasSideColumn: Boolean get() = gameResults.isNotEmpty() || suggestedFtp != null || ftpTest != null
 
     companion object {
         /** The delete confirmation's body (#84): what goes, and that it can't come back. */
@@ -53,6 +55,12 @@ data class RideSummaryUiState(
             RideMetricStats.stats(metric, ride, samples).map { OrStatValue(it.label, it.value, it.unit) }
     }
 }
+
+/**
+ * A finished FTP test: the 20-minute effort's average power and the FTP it gives (95% of it),
+ * both `null` when the ride ended before the effort was over.
+ */
+data class FtpTestSummary(val effortAvgWatts: Int?, val ftp: Int?)
 
 /** Where a ride's trip to the rider's dashboard stands. */
 enum class DashboardSend { Idle, Sending, Sent }

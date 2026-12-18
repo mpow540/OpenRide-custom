@@ -1,6 +1,8 @@
 package dev.digitalducktape.openride.ui.ride
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -50,8 +52,8 @@ private val ScreenWidth = 1280.dp
 private val ScreenHeight = 720.dp
 
 /**
- * The active rider's video-ride overlay settings: distance and zone bar on or off, and how
- * see-through the overlay is, beside a live preview of the real overlay (full panel or slim
+ * The active rider's video-ride overlay settings: distance and zone bar on or off, how
+ * see-through the overlay is and how big it is drawn, beside a live preview of the real overlay (full panel or slim
  * bar) drawn over a sample scene. Changes save to the rider as they are made.
  */
 @Composable
@@ -63,10 +65,12 @@ fun VideoOverlaySettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // The slider moves the preview at once and saves when let go, not on every frame.
+    // The sliders move the preview at once and save when let go, not on every frame.
     var dragging by remember { mutableStateOf<Float?>(null) }
+    var draggingSize by remember { mutableStateOf<Float?>(null) }
     val opacityPercent = dragging?.roundToInt() ?: settings.opacityPercent
-    val shown = settings.copy(opacityPercent = opacityPercent)
+    val sizePercent = draggingSize?.roundToInt() ?: settings.sizePercent
+    val shown = settings.copy(opacityPercent = opacityPercent, sizePercent = sizePercent)
     var previewExpanded by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize().background(OrColors.Background)) {
@@ -80,7 +84,10 @@ fun VideoOverlaySettingsScreen(
                 .padding(start = OrSpacing.ScreenGutter, end = OrSpacing.ScreenGutter, bottom = OrSpacing.lg),
             horizontalArrangement = Arrangement.spacedBy(OrSpacing.lg),
         ) {
-            Column(modifier = Modifier.width(480.dp), verticalArrangement = Arrangement.spacedBy(OrSpacing.lg)) {
+            Column(
+                modifier = Modifier.width(480.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(OrSpacing.lg),
+            ) {
                 OrSettingsGroup(title = riderName?.let { "Show on the overlay · $it" } ?: "Show on the overlay") {
                     OrSettingsRow(title = "Distance", value = if (units == UnitSystem.Metric) "Kilometres ridden so far" else "Miles ridden so far") {
                         OrSwitch(
@@ -120,6 +127,31 @@ fun VideoOverlaySettingsScreen(
                                 dragging = null
                             },
                             valueRange = VideoOverlaySettings.MIN_OPACITY_PERCENT.toFloat()..VideoOverlaySettings.MAX_OPACITY_PERCENT.toFloat(),
+                            colors = SliderDefaults.colors(
+                                thumbColor = OrColors.OnBackground,
+                                activeTrackColor = OrColors.Accent,
+                                inactiveTrackColor = OrColors.SurfaceRaised,
+                            ),
+                        )
+                    }
+                }
+                OrSettingsGroup(title = "Size") {
+                    Column(modifier = Modifier.padding(horizontal = OrSpacing.lg, vertical = OrSpacing.md)) {
+                        Row {
+                            Text(text = "Smaller", style = OrType.Caption, color = OrColors.OnSurfaceMuted)
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                Text(text = "$sizePercent%", style = OrType.Caption, color = OrColors.OnBackground, maxLines = 1)
+                            }
+                            Text(text = "Bigger", style = OrType.Caption, color = OrColors.OnSurfaceMuted)
+                        }
+                        Slider(
+                            value = sizePercent.toFloat(),
+                            onValueChange = { draggingSize = it },
+                            onValueChangeFinished = {
+                                draggingSize?.let { onChange(settings.copy(sizePercent = it.roundToInt())) }
+                                draggingSize = null
+                            },
+                            valueRange = VideoOverlaySettings.MIN_SIZE_PERCENT.toFloat()..VideoOverlaySettings.MAX_SIZE_PERCENT.toFloat(),
                             colors = SliderDefaults.colors(
                                 thumbColor = OrColors.OnBackground,
                                 activeTrackColor = OrColors.Accent,

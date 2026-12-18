@@ -11,7 +11,7 @@ import dev.digitalducktape.openride.core.content.ContentSourceDao
         Profile::class, Ride::class, RideSample::class, ContentSource::class, GameResult::class,
         SavedVideo::class, RecentSearch::class,
     ],
-    version = 12,
+    version = 13,
     exportSchema = true,
 )
 abstract class OpenRideDatabase : RoomDatabase() {
@@ -180,5 +180,12 @@ val MIGRATION_10_11 = object : androidx.room.migration.Migration(10, 11) {
 val MIGRATION_11_12 = object : androidx.room.migration.Migration(11, 12) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE saved_videos ADD COLUMN type TEXT NOT NULL DEFAULT 'SPIN'")
+    }
+}
+
+/** Schema 13: each rider's overlay size, starting a quarter smaller than the overlay as first built. */
+val MIGRATION_12_13 = object : androidx.room.migration.Migration(12, 13) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE profiles ADD COLUMN overlaySizePercent INTEGER NOT NULL DEFAULT 75")
     }
 }

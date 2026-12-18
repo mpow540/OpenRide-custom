@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -76,6 +78,21 @@ import dev.digitalducktape.openride.ui.designsystem.component.OrTopBar
 
 private val PanelWidth = 360.dp
 
+/** How results are laid out: big tiles, small tiles that fit more on screen, or a list. */
+enum class ResultView(val label: String, val stored: String) {
+    Large("Large", "LARGE"),
+    Small("Small", "SMALL"),
+    Rows("List", "LIST"),
+    ;
+
+    companion object {
+        fun fromStored(value: String?): ResultView = entries.firstOrNull { it.stored == value } ?: Large
+    }
+}
+
+private const val VIEW_PREFS = "youtube_search"
+private const val VIEW_KEY = "result_view"
+
 @Composable
 fun YouTubeSearchRoute(
     viewModel: YouTubeSearchViewModel,
@@ -91,6 +108,9 @@ fun YouTubeSearchRoute(
     }
     var adding by remember { mutableStateOf<ResolvedSource?>(null) }
     var editingKey by remember { mutableStateOf(false) }
+    // The rider's last layout choice, kept on the bike.
+    val prefs = remember(context) { context.applicationContext.getSharedPreferences(VIEW_PREFS, android.content.Context.MODE_PRIVATE) }
+    var view by remember { mutableStateOf(ResultView.fromStored(prefs.getString(VIEW_KEY, null))) }
 
     YouTubeSearchScreen(
         state = state,
@@ -113,6 +133,8 @@ fun YouTubeSearchRoute(
         onSavedType = viewModel::selectSavedType,
         onSetSavedType = viewModel::setSavedType,
         onOpenSource = onOpenSource,
+        view = view,
+        onView = { view = it; prefs.edit().putString(VIEW_KEY, it.stored).apply() },
     )
 
     adding?.let { source ->
@@ -159,6 +181,8 @@ fun YouTubeSearchScreen(
     onSavedType: (VideoType?) -> Unit = {},
     onSetSavedType: (String, VideoType) -> Unit = { _, _ -> },
     onOpenSource: (Long) -> Unit = {},
+    view: ResultView = ResultView.Large,
+    onView: (ResultView) -> Unit = {},
 ) {
     // Before a search, Videos shows recent searches and saved videos; Channels and Playlists
     // show the ones already added.
@@ -198,9 +222,15 @@ fun YouTubeSearchScreen(
                         OrSecondaryButton(text = "Clear", onClick = onClear, modifier = Modifier.padding(top = OrSpacing.xs))
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
                     SearchKind.entries.forEach { kind ->
                         OrChip(text = kind.label, selected = state.kind == kind, onClick = { onKind(kind) })
+                    }
+                    Spacer(Modifier.weight(1f))
+                    if (!landing) {
+                        ResultView.entries.forEach { option ->
+                            OrChip(text = option.label, selected = view == option, onClick = { onView(option) })
+                        }
                     }
                 }
                 if ((state.kind == SearchKind.Videos && !landing) || state.kind == SearchKind.Saved) {
@@ -235,7 +265,7 @@ fun YouTubeSearchScreen(
                                 "Playlists you add show up here. Search for one to add it."
                             },
                         )
-                        state.showingLibrary -> ResultGrid(state, onSelect)
+                        state.showingLibrary -> ResultGrid(state, view, onSelect)
                         state.kind != SearchKind.Saved && state.status == SearchStatus.Loading ->
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { OrSpinner() }
                         state.kind != SearchKind.Saved && state.status is SearchStatus.Failed -> Column(
@@ -245,7 +275,7 @@ fun YouTubeSearchScreen(
                             if (!state.hasApiKey) OrSecondaryButton(text = "Add a YouTube key", onClick = onEditKey)
                         }
                         state.shown.isEmpty() -> Notice("No results. Try other words or another length.")
-                        else -> ResultGrid(state, onSelect)
+                        else -> ResultGrid(state, view, onSelect)
                     }
                 }
             }
@@ -345,21 +375,52 @@ private fun Landing(
 }
 
 @Composable
-private fun ResultGrid(state: YouTubeSearchUiState, onSelect: (String?) -> Unit) {
+private fun ResultGrid(state: YouTubeSearchUiState, view: ResultView, onSelect: (String?) -> Unit) {
+    if (view == ResultView.Rows) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(OrSpacing.sm)) {
+            items(state.shown, key = { it::class.simpleName + it.id }) { result ->
+                ResultRow(result = result, selected = result.id == state.selectedId, onClick = { onSelect(result.id) })
+            }
+        }
+        return
+    }
+    val small = view == ResultView.Small
     LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
-        horizontalArrangement = Arrangement.spacedBy(OrSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(OrSpacing.md),
+        columns = GridCells.Fixed(if (small) 5 else 3),
+        horizontalArrangement = Arrangement.spacedBy(if (small) OrSpacing.sm else OrSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(if (small) OrSpacing.sm else OrSpacing.md),
     ) {
         items(state.shown, key = { it::class.simpleName + it.id }) { result ->
-            ResultCard(result = result, selected = result.id == state.selectedId, onClick = { onSelect(result.id) })
+            ResultCard(result = result, selected = result.id == state.selectedId, onClick = { onSelect(result.id) }, compact = small)
+        }
+    }
+}
+
+/** List view: a small picture on the left, the title and its line on the right. */
+@Composable
+private fun ResultRow(result: SearchResult, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(OrShapes.Small)
+            .background(OrColors.Surface)
+            .then(if (selected) Modifier.border(3.dp, OrColors.Accent, OrShapes.Small) else Modifier)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(OrSpacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(OrSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Thumbnail(result, modifier = Modifier.width(144.dp), showBadge = true)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title(result), style = OrType.Body, color = OrColors.OnBackground, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(text = subtitle(result), style = OrType.Caption, color = OrColors.OnSurfaceMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 /** One result: a 16:9 picture with its badge, then a two-line title and one line under it. */
 @Composable
-private fun ResultCard(result: SearchResult, selected: Boolean, onClick: () -> Unit) {
+private fun ResultCard(result: SearchResult, selected: Boolean, onClick: () -> Unit, compact: Boolean = false) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -368,11 +429,11 @@ private fun ResultCard(result: SearchResult, selected: Boolean, onClick: () -> U
             .then(if (selected) Modifier.border(3.dp, OrColors.Accent, OrShapes.Small) else Modifier)
             .clickable(role = Role.Button, onClick = onClick),
     ) {
-        Thumbnail(result, modifier = Modifier.fillMaxWidth())
-        Column(modifier = Modifier.padding(horizontal = OrSpacing.md, vertical = OrSpacing.sm)) {
+        Thumbnail(result, modifier = Modifier.fillMaxWidth(), showBadge = !compact || result !is SearchResult.PlaylistResult)
+        Column(modifier = Modifier.padding(horizontal = if (compact) OrSpacing.sm else OrSpacing.md, vertical = if (compact) OrSpacing.xs else OrSpacing.sm)) {
             Text(
                 text = title(result),
-                style = OrType.Body,
+                style = if (compact) OrType.Caption else OrType.Body,
                 color = OrColors.OnBackground,
                 minLines = 2,
                 maxLines = 2,
@@ -390,7 +451,7 @@ private fun ResultCard(result: SearchResult, selected: Boolean, onClick: () -> U
 }
 
 @Composable
-private fun Thumbnail(result: SearchResult, modifier: Modifier = Modifier) {
+private fun Thumbnail(result: SearchResult, modifier: Modifier = Modifier, showBadge: Boolean = true) {
     Box(modifier = modifier.aspectRatio(16f / 9f).clip(OrShapes.Small).background(OrColors.SurfaceRaised)) {
         val picture = when (result) {
             is SearchResult.VideoResult -> result.thumbnailUrl
@@ -423,7 +484,7 @@ private fun Thumbnail(result: SearchResult, modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        badge(result)?.let { text ->
+        badge(result)?.takeIf { showBadge }?.let { text ->
             OrOverlayBadge(text = text, style = OrType.Caption, modifier = Modifier.align(Alignment.BottomEnd).padding(OrSpacing.sm))
         }
     }
@@ -463,37 +524,43 @@ private fun PreviewPanel(
     modifier: Modifier = Modifier,
     onAddToMountainBike: (SearchResult.VideoResult) -> Unit = {},
 ) {
+    // The details scroll and the buttons stay pinned under them, so Start ride is always on
+    // screen, however many rows the Type picker adds once a video is saved.
     Column(
         modifier = modifier.clip(OrShapes.Medium).background(OrColors.Surface).padding(OrSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(OrSpacing.sm),
     ) {
-        Thumbnail(result, modifier = Modifier.fillMaxWidth())
-        Text(
-            text = title(result),
-            style = OrType.Subtitle,
-            color = OrColors.OnBackground,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = OrSpacing.xs),
-        )
-        Text(text = subtitle(result), style = OrType.Caption, color = OrColors.OnSurfaceMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (savedType != null) {
-            // Saved videos start with a guessed type; two equal rows of two let the rider fix it.
-            OrEyebrow(text = "Type", modifier = Modifier.padding(top = OrSpacing.sm))
-            VideoType.entries.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm)) {
-                    pair.forEach { type ->
-                        OrChip(
-                            text = type.label,
-                            selected = savedType == type,
-                            onClick = { onSetSavedType(type) },
-                            modifier = Modifier.weight(1f),
-                        )
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(OrSpacing.sm),
+        ) {
+            Thumbnail(result, modifier = Modifier.fillMaxWidth())
+            Text(
+                text = title(result),
+                style = OrType.Subtitle,
+                color = OrColors.OnBackground,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = OrSpacing.xs),
+            )
+            Text(text = subtitle(result), style = OrType.Caption, color = OrColors.OnSurfaceMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (savedType != null) {
+                // Saved videos start with a guessed type; two equal rows of two let the rider fix it.
+                OrEyebrow(text = "Type", modifier = Modifier.padding(top = OrSpacing.sm))
+                VideoType.entries.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(OrSpacing.sm)) {
+                        pair.forEach { type ->
+                            OrChip(
+                                text = type.label,
+                                selected = savedType == type,
+                                onClick = { onSetSavedType(type) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
         if (result is SearchResult.VideoResult) {
             OrAccentButton(text = "Start ride", onClick = { onStart(result) }, modifier = Modifier.fillMaxWidth())
             OrSecondaryButton(

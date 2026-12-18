@@ -39,9 +39,9 @@ interface ProfileDao {
     /** The rider's video-ride overlay settings alone ([VideoOverlaySettings]). */
     @Query(
         "UPDATE profiles SET overlayShowDistance = :showDistance, overlayShowZone = :showZone, " +
-            "overlayOpacityPercent = :opacityPercent WHERE id = :id",
+            "overlayOpacityPercent = :opacityPercent, overlaySizePercent = :sizePercent WHERE id = :id",
     )
-    suspend fun setOverlaySettings(id: Long, showDistance: Boolean, showZone: Boolean, opacityPercent: Int)
+    suspend fun setOverlaySettings(id: Long, showDistance: Boolean, showZone: Boolean, opacityPercent: Int, sizePercent: Int)
 
     // --- Backup & restore (PRD P1-8, T15) ---------------------------------------------------
 

@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.digitalducktape.openride.core.ride.FtpTest
 import dev.digitalducktape.openride.core.ride.PowerZone
 import dev.digitalducktape.openride.core.ride.RideGoal
 import dev.digitalducktape.openride.core.ride.RideSessionState
@@ -80,6 +81,8 @@ fun InRideScreen(
         if (uiState.autoPaused) {
             RideNotice("Auto-paused. Pedal to resume")
         }
+        // The FTP test's coach: phase, time left in it, what to do, and the effort's average.
+        uiState.ftpTest?.let { FtpTestCoach(it, uiState.aggregates.testAvgPower) }
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             Column(
@@ -221,6 +224,52 @@ internal fun ShowSummaryWhenFinished(sessionState: RideSessionState, onRideEnded
     LaunchedEffect(finished.ride.id) { onRideEnded(finished.ride.id) }
 }
 
+/**
+ * The guided FTP test's coaching strip, across the top: the phase and the time left in it, a
+ * line on what to do, and through the 20-minute effort its average power so far with the FTP
+ * that would give (95% of it).
+ */
+@Composable
+private fun FtpTestCoach(status: FtpTest.Status, effortAvgWatts: Int?, modifier: Modifier = Modifier) {
+    val effort = status.phase == FtpTest.Phase.Effort
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = OrSpacing.ScreenGutter, end = OrSpacing.ScreenGutter, top = OrSpacing.md)
+            .background(if (effort) OrColors.Accent.copy(alpha = 0.18f) else OrColors.Surface, OrShapes.Small)
+            .padding(horizontal = OrSpacing.lg, vertical = OrSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(OrSpacing.lg),
+    ) {
+        Column {
+            OrEyebrow("FTP test · ${status.phase.label}")
+            if (status.phase != FtpTest.Phase.Done) {
+                Text(
+                    text = "${TimeFormat.elapsed(status.secondsLeft)} left",
+                    style = OrType.Title,
+                    color = OrColors.OnBackground,
+                )
+            }
+        }
+        Text(
+            text = status.cue,
+            style = OrType.Body,
+            color = OrColors.OnBackground,
+            modifier = Modifier.weight(1f),
+        )
+        if (effortAvgWatts != null && status.phase != FtpTest.Phase.WarmUp) {
+            Column(horizontalAlignment = Alignment.End) {
+                OrEyebrow("20-min avg")
+                Text(
+                    text = "$effortAvgWatts W · FTP ${FtpTest.ftpFromAverage(effortAvgWatts)} W",
+                    style = OrType.Title,
+                    color = OrColors.OnBackground,
+                )
+            }
+        }
+    }
+}
+
 /** The goal's progress as a hairline along the top edge, in the rider's colour. */
 @Composable
 internal fun GoalHairline(progress: Double, modifier: Modifier = Modifier) {
@@ -350,5 +399,6 @@ private fun RouteProgressRow(
 private fun goalShortLabel(goal: RideGoal): String = when (goal) {
     is RideGoal.Duration -> "Goal ${TimeFormat.elapsed(goal.targetSec)}"
     is RideGoal.Output -> "Goal %.0f kJ".format(goal.targetKj)
+    RideGoal.FtpTest -> "FTP test"
     RideGoal.None -> ""
 }

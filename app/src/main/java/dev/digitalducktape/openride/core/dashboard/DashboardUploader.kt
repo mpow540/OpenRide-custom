@@ -34,7 +34,7 @@ class DashboardUploader(
             store.markSent(profile.id, ride.startEpochMs)
             UploadResult.Sent
         } catch (e: java.io.IOException) {
-            UploadResult.Failed(e.message ?: "Couldn't reach the dashboard")
+            UploadResult.Failed(e.message ?: "Couldn't reach Health+")
         } catch (e: org.json.JSONException) {
             // A refused refresh means the login has run out: ask the rider to sign in again.
             store.setLogin(profile.id, null)
